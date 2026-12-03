@@ -1,0 +1,95 @@
+/* 羊毛小本 - 全局公共样式（在 App.vue 中引入，全端生效） */
+
+page {
+  background-color: $wool-bg;
+  color: $wool-text;
+  font-size: 28rpx;
+  font-family: -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Helvetica,
+    'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', Arial, sans-serif;
+}
+
+/* 页面容器 */
+.wool-page {
+  min-height: 100vh;
+  padding: $wool-gap;
+  box-sizing: border-box;
+}
+
+/* 卡片 */
+.wool-card {
+  background-color: $wool-card-bg;
+  border-radius: $wool-radius;
+  padding: $wool-gap;
+  box-shadow: 0 4rpx 16rpx rgba(31, 35, 41, 0.04);
+
+  & + .wool-card {
+    margin-top: $wool-gap;
+  }
+}
+
+/* 常用布局 */
+.wool-row {
+  display: flex;
+  align-items: center;
+}
+
+.wool-between {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.wool-flex-1 {
+  flex: 1;
+  min-width: 0;
+}
+
+/* 文字 */
+.wool-title {
+  font-size: 30rpx;
+  font-weight: 600;
+}
+
+.wool-muted {
+  font-size: 24rpx;
+  color: $wool-text-secondary;
+}
+
+.wool-ellipsis {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* 语义色 */
+.is-income {
+  color: $wool-income;
+}
+
+.is-expense {
+  color: $wool-expense;
+}
+
+/* 主按钮 */
+.wool-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 88rpx;
+  border-radius: 44rpx;
+  font-size: 30rpx;
+  font-weight: 600;
+  color: #ffffff;
+  background: linear-gradient(135deg, #ffa05c 0%, $wool-primary 100%);
+  box-shadow: 0 8rpx 20rpx rgba(255, 138, 61, 0.28);
+
+  &::after {
+    border: none;
+  }
+
+  &.is-plain {
+    color: $wool-primary;
+    background: $wool-primary-light;
+    box-shadow: none;
+  }
+}

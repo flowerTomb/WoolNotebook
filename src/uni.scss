@@ -1,0 +1,33 @@
+/**
+ * 羊毛小本 - 全局 SCSS 变量
+ * uni-app 会自动把本文件注入到每个组件的 <style lang="scss"> 中，无需手动 import
+ */
+
+/* 主题色 */
+$wool-primary: #ff8a3d;
+$wool-primary-dark: #f2701a;
+$wool-primary-light: #fff3e9;
+
+/* 收支语义色 */
+$wool-income: #23b585;
+$wool-expense: #f5555d;
+
+/* 文字色 */
+$wool-text: #1f2329;
+$wool-text-secondary: #6b7280;
+$wool-text-placeholder: #b0b6bd;
+
+/* 背景 / 描边 */
+$wool-bg: #f5f6f8;
+$wool-card-bg: #ffffff;
+$wool-border: #eef0f3;
+
+/* 圆角 / 间距 */
+$wool-gap: 24rpx;
+$wool-radius: 24rpx;
+$wool-radius-lg: 32rpx;
+
+/* 覆盖 uni-ui 主题变量 */
+$uni-color-primary: $wool-primary;
+$uni-text-color: $wool-text;
+$uni-bg-color: $wool-card-bg;

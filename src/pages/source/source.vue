@@ -29,28 +29,14 @@
 import { ref } from 'vue'
 import { onShow } from '@dcloudio/uni-app'
 import { isCloudSupported, callFunction } from '@/utils/cloud'
+import { fetchIncomeSources, firstChar, textColor } from '@/utils/incomeSources'
 
 // 添加来源时，用于生成圆形图标背景的备选色
 const COLORS = ['#ff8a3d', '#1677ff', '#e1251b', '#23b585', '#8b5cf6', '#f2701a', '#00b8d9', '#ff5a1f']
 
-// 默认展示的主流收益来源 App（名称 + 品牌色），仅当用户还没有自定义数据时展示
-const DEFAULT_SOURCES = [
-  { name: '淘宝', color: '#ff5a1f' },
-  { name: '京东', color: '#e1251b' },
-  { name: '拼多多', color: '#e02e24' },
-  { name: '支付宝', color: '#1677ff' },
-  { name: '美团', color: '#f5a623' },
-  { name: '饿了么', color: '#0095ff' }
-]
-
 const cloudEnabled = isCloudSupported()
 const sources = ref([])
 const loading = ref(true)
-
-// 取名称首字，作为圆形图标内容
-function firstChar(name) {
-  return (name || '').trim().charAt(0)
-}
 
 // 计算字符串 hash，用于稳定地按名称分配图标颜色
 function hash(str) {
@@ -64,34 +50,11 @@ function colorFor(name) {
   return COLORS[hash(name) % COLORS.length]
 }
 
-// 根据背景色亮度选择可读的文字颜色
-function textColor(hex) {
-  const c = (hex || '').replace('#', '')
-  const r = parseInt(c.slice(0, 2), 16) || 0
-  const g = parseInt(c.slice(2, 4), 16) || 0
-  const b = parseInt(c.slice(4, 6), 16) || 0
-  const lightness = (0.299 * r + 0.587 * g + 0.114 * b) / 255
-  return lightness > 0.7 ? '#1f2329' : '#ffffff'
-}
-
-function buildDefaults() {
-  return DEFAULT_SOURCES.map((s, i) => ({ id: `default-${i}`, name: s.name, color: s.color }))
-}
-
-// 读取当前用户的收益来源（云端按 openid 隔离，与用户信息绑定）；无自定义数据时展示默认列表
+// 读取当前用户的收益来源（云端按 openid 隔离）；无自定义数据时展示默认列表
 async function load() {
-  if (!cloudEnabled) {
-    sources.value = buildDefaults()
-    loading.value = false
-    return
-  }
   loading.value = true
   try {
-    const res = await callFunction('source', { action: 'get' })
-    sources.value = Array.isArray(res && res.sources) ? res.sources : buildDefaults()
-  } catch (e) {
-    console.warn('[source] 读取收益来源失败', e)
-    sources.value = buildDefaults()
+    sources.value = await fetchIncomeSources()
   } finally {
     loading.value = false
   }

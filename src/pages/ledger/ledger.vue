@@ -77,8 +77,31 @@
         </view>
       </template>
 
-      <!-- 总览：暂留空白，后续开发 -->
-      <view v-else class="panel-blank"></view>
+      <!-- 总览（统计） -->
+      <template v-else>
+        <view class="stat-card">
+          <text class="stat-card__title">收益走势图</text>
+          <canvas type="2d" id="trendChart" class="trend-canvas"></canvas>
+        </view>
+
+        <view class="stat-card">
+          <text class="stat-card__title">收益一览</text>
+          <view v-if="sourceBreakdown.length" class="pie-wrap">
+            <canvas type="2d" id="pieChart" class="pie-canvas"></canvas>
+            <view class="pie-legend">
+              <view v-for="s in sourceBreakdown" :key="s.name" class="pie-legend__item">
+                <view class="pie-legend__dot" :style="{ backgroundColor: s.color }"></view>
+                <text class="pie-legend__name wool-flex-1 wool-ellipsis">{{ s.name }}</text>
+                <text class="pie-legend__percent">{{ s.percentText }}</text>
+                <text class="pie-legend__value">¥{{ fmt(s.value) }}</text>
+              </view>
+            </view>
+          </view>
+          <view v-else class="panel-tip">
+            <text class="wool-muted">暂无收益数据</text>
+          </view>
+        </view>
+      </template>
     </view>
 
     <!-- 遮罩 -->
@@ -143,12 +166,18 @@
 </template>
 
 <script setup>
-import { ref, computed } from 'vue'
+import { ref, computed, watch, nextTick, getCurrentInstance } from 'vue'
 import { onShow } from '@dcloudio/uni-app'
+import uCharts from '@qiun/ucharts'
 import { callFunction } from '@/utils/cloud'
 import { firstChar, textColor } from '@/utils/incomeSources'
 
 const WEEK = ['日', '一', '二', '三', '四', '五', '六']
+
+// 饼图低饱和配色（风格更高级）
+const PIE_COLORS = ['#e3a87c', '#a9bfa8', '#9fb3c8', '#c6b4d6', '#d8c9a3', '#c9a7a7', '#93a7b5', '#b7c1a2']
+
+const instance = getCurrentInstance()
 
 const now = new Date()
 const curYear = now.getFullYear()
@@ -305,6 +334,155 @@ function refresh() {
   loadList()
 }
 
+// 收益走势数据：按月 → 当月每天；按年 → 全年每月
+const trend = computed(() => {
+  if (pickedType.value === 'year') {
+    const arr = Array.from({ length: 12 }, (_, i) => ({ label: `${i + 1}月`, value: 0 }))
+    for (const r of records.value) {
+      const t = new Date(r.createdAt)
+      if (isNaN(t.getTime())) continue
+      arr[t.getMonth()].value += Number(r.amount) || 0
+    }
+    return arr
+  }
+  const days = new Date(pickedYear.value, pickedMonth.value, 0).getDate()
+  const arr = Array.from({ length: days }, (_, i) => ({ label: `${i + 1}`, value: 0 }))
+  for (const r of records.value) {
+    const t = new Date(r.createdAt)
+    if (isNaN(t.getTime())) continue
+    arr[t.getDate() - 1].value += Number(r.amount) || 0
+  }
+  return arr
+})
+
+// 收益来源占比（饼图数据），使用低饱和配色
+const sourceBreakdown = computed(() => {
+  const map = {}
+  let total = 0
+  for (const r of records.value) {
+    const name = r.platform || '其他'
+    const v = Number(r.amount) || 0
+    if (!map[name]) map[name] = { name, value: 0 }
+    map[name].value += v
+    total += v
+  }
+  return Object.keys(map)
+    .map((k) => map[k])
+    .sort((a, b) => b.value - a.value)
+    .map((s, i) => ({
+      name: s.name,
+      value: s.value,
+      color: PIE_COLORS[i % PIE_COLORS.length],
+      percentText: total ? `${Math.round((s.value / total) * 100)}%` : '0%'
+    }))
+})
+
+// 项目主色
+const BRAND_COLOR = '#ff8a3d'
+
+// 读取 canvas 2d 节点，按 dpr 传给 uCharts 绘制（仅微信小程序）
+function createChart(selector, build) {
+  // #ifdef MP-WEIXIN
+  if (!instance) return
+  uni
+    .createSelectorQuery()
+    .in(instance.proxy)
+    .select(selector)
+    .fields({ node: true, size: true })
+    .exec((res) => {
+      const info = res && res[0]
+      if (!info || !info.node || !info.width || !info.height) return
+      const canvas = info.node
+      const ctx = canvas.getContext('2d')
+      const dpr = uni.getSystemInfoSync().pixelRatio || 2
+      const width = info.width * dpr
+      const height = info.height * dpr
+      canvas.width = width
+      canvas.height = height
+      ctx.clearRect(0, 0, width, height)
+      // uCharts 为配置式图表：折线 / 环形等绘制细节全部由 options 声明
+      new uCharts({
+        context: ctx,
+        canvas2d: true,
+        pixelRatio: dpr,
+        width,
+        height,
+        background: 'rgba(0,0,0,0)',
+        fontSize: 10,
+        ...build()
+      })
+    })
+  // #endif
+}
+
+// 收益走势图：折线图（按月显示每天、按年显示每月）
+function renderTrend() {
+  createChart('#trendChart', () => ({
+    type: 'line',
+    categories: trend.value.map((d) => d.label),
+    series: [{ name: '收益', data: trend.value.map((d) => d.value), color: BRAND_COLOR }],
+    animation: true,
+    dataLabel: false,
+    legend: { show: false },
+    xAxis: { disableGrid: true, axisLine: false, fontSize: 10, fontColor: '#9aa0a6', labelCount: 6 },
+    yAxis: { disabled: true, gridType: 'dash', dashLength: 2, gridColor: '#eef0f3' },
+    padding: [24, 12, 6, 8],
+    extra: { line: { type: 'curve', width: 2, linearType: 'opacity', linearOpacity: 0.25 } }
+  }))
+}
+
+// 收益一览：环形图，低饱和配色，中心显示总收益
+function renderPie() {
+  const total = sourceBreakdown.value.reduce((s, d) => s + d.value, 0)
+  createChart('#pieChart', () => ({
+    type: 'ring',
+    series: [
+      {
+        data: sourceBreakdown.value.map((s) => {
+          const ratio = total ? s.value / total : 0
+          return {
+            name: s.name,
+            value: s.value,
+            // 仅面积大于 20% 的块标注文字，避免文字拥挤；折线连接文字与对应块
+            labelShow: ratio > 0.2,
+            labelText: `${s.name} ${s.percentText}`,
+            textColor: '#1f2329'
+          }
+        })
+      }
+    ],
+    color: PIE_COLORS,
+    animation: true,
+    dataLabel: true,
+    legend: { show: false },
+    title: { name: `¥${fmt(total)}`, fontSize: 14, color: '#1f2329' },
+    subtitle: { name: '总收益', fontSize: 10, color: '#9aa0a6' },
+    padding: [4, 4, 4, 4],
+    extra: {
+      ring: {
+        ringWidth: 30,
+        activeOpacity: 0.5,
+        offsetAngle: -90,
+        labelWidth: 20,
+        border: true,
+        borderWidth: 2,
+        borderColor: '#ffffff'
+      }
+    }
+  }))
+}
+
+// 切到总览、或数据变化时重绘图表
+watch([tab, trend, sourceBreakdown, pickedType], () => {
+  if (tab.value !== 'overview') return
+  nextTick(() => {
+    setTimeout(() => {
+      renderTrend()
+      renderPie()
+    }, 60)
+  })
+})
+
 function openSheet() {
   // 每次打开弹窗时，草稿与当前展示保持一致
   mode.value = pickedType.value
@@ -451,8 +629,82 @@ onShow(() => {
   text-align: center;
 }
 
-.panel-blank {
-  min-height: 400rpx;
+/* 统计卡片 */
+.stat-card {
+  margin-top: $wool-gap;
+  padding: $wool-gap;
+  background-color: $wool-card-bg;
+  border-radius: $wool-radius;
+  box-shadow: 0 4rpx 16rpx rgba(31, 35, 41, 0.04);
+}
+
+.stat-card__title {
+  display: block;
+  font-size: 30rpx;
+  font-weight: 600;
+  color: $wool-text;
+}
+
+/* 收益走势折线图 */
+.trend-canvas {
+  display: block;
+  width: 100%;
+  height: 360rpx;
+  margin-top: 24rpx;
+}
+
+/* 收益一览环形图 */
+.pie-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-top: 24rpx;
+}
+
+.pie-canvas {
+  width: 100%;
+  height: 460rpx;
+}
+
+.pie-legend {
+  width: 100%;
+  margin-top: 24rpx;
+}
+
+.pie-legend__item {
+  display: flex;
+  align-items: center;
+  padding: 14rpx 0;
+}
+
+.pie-legend__dot {
+  width: 16rpx;
+  height: 16rpx;
+  margin-right: 16rpx;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.pie-legend__name {
+  font-size: 28rpx;
+  color: $wool-text;
+}
+
+.pie-legend__percent {
+  margin-left: 16rpx;
+  font-size: 24rpx;
+  color: $wool-text-secondary;
+  flex-shrink: 0;
+}
+
+.pie-legend__value {
+  min-width: 150rpx;
+  margin-left: 16rpx;
+  font-size: 28rpx;
+  font-weight: 600;
+  color: $wool-income;
+  text-align: right;
+  flex-shrink: 0;
 }
 
 /* 账单列表：按年时的月份层级 */

@@ -5,9 +5,14 @@
       <text class="wool-muted index__desc">账本数据模型已清理，等待按羊毛小本的新数据模型重建。</text>
     </view>
 
-    <!-- 悬浮记账按钮：固定在屏幕右下角 -->
-    <view class="fab" @click="openSheet">
-      <uni-icons type="plus" size="28" color="#ffffff" />
+    <!-- 悬浮按钮组：记战利品 / 记账，固定在屏幕右下角 -->
+    <view class="fab-group">
+      <view class="fab fab--loot" @click="openLootSheet">
+        <uni-icons type="gift" size="26" color="#ffffff" />
+      </view>
+      <view class="fab" @click="openSheet">
+        <uni-icons type="plus" size="28" color="#ffffff" />
+      </view>
     </view>
 
     <!-- 记一笔弹窗（底部弹出） -->
@@ -96,13 +101,91 @@
         </view>
       </scroll-view>
     </view>
+
+    <!-- 记战利品弹窗（底部弹出） -->
+    <view class="mask" :class="{ 'is-show': lootVisible }" @click="closeLootSheet" @touchmove.stop.prevent></view>
+    <view class="sheet" :class="{ 'is-show': lootVisible }">
+      <view class="sheet__head">
+        <text class="sheet__title">记战利品</text>
+        <view class="sheet__close" @click="closeLootSheet">
+          <uni-icons type="closeempty" size="20" color="#9aa0a6" />
+        </view>
+      </view>
+
+      <!-- 必填组 -->
+      <view class="loot-field">
+        <text class="loot-label">战利品<text class="loot-label__req">*</text></text>
+        <input
+          class="loot-input"
+          :value="lootTitle"
+          placeholder="如：抽纸 24 包"
+          placeholder-class="loot-ph"
+          @input="onLootTitleInput"
+        />
+      </view>
+
+      <view class="loot-field">
+        <text class="loot-label">好价<text class="loot-label__req">*</text></text>
+        <view class="loot-amount">
+          <text class="loot-amount__symbol">¥</text>
+          <input
+            class="loot-amount__input"
+            type="digit"
+            :value="goodPrice"
+            placeholder="0.00，可填 0"
+            placeholder-class="loot-ph"
+            @input="onGoodPriceInput"
+          />
+        </view>
+      </view>
+
+      <view class="loot-divider"></view>
+
+      <!-- 选填组 -->
+      <view class="loot-field">
+        <text class="loot-label">随手拍<text class="loot-label__opt">选填</text></text>
+        <view class="loot-photo">
+          <view v-if="photoPath" class="loot-photo__item">
+            <image class="loot-photo__img" :src="photoPath" mode="aspectFill" @click="choosePhoto" />
+            <view class="loot-photo__del" @click.stop="removePhoto">
+              <uni-icons type="closeempty" size="14" color="#ffffff" />
+            </view>
+          </view>
+          <view v-else class="loot-photo__add" @click="choosePhoto">
+            <uni-icons type="camera" size="26" color="#9aa0a6" />
+            <text class="loot-photo__tip">拍照 / 相册</text>
+          </view>
+        </view>
+      </view>
+
+      <view class="loot-field">
+        <text class="loot-label">原价<text class="loot-label__opt">选填</text></text>
+        <view class="loot-amount">
+          <text class="loot-amount__symbol">¥</text>
+          <input
+            class="loot-amount__input"
+            type="digit"
+            :value="originalPrice"
+            placeholder="0.00"
+            placeholder-class="loot-ph"
+            @input="onOriginalPriceInput"
+          />
+        </view>
+      </view>
+
+      <view class="sheet__footer">
+        <view class="wool-btn" :class="{ 'is-disabled': !canSaveLoot || lootSaving }" @click="saveLoot">
+          {{ lootSaving ? '保存中…' : '保存' }}
+        </view>
+      </view>
+    </view>
   </view>
 </template>
 
 <script setup>
 import { ref, computed } from 'vue'
 import { onShow } from '@dcloudio/uni-app'
-import { callFunction } from '@/utils/cloud'
+import { callFunction, uploadFile } from '@/utils/cloud'
 import { fetchIncomeSources, firstChar, textColor } from '@/utils/incomeSources'
 
 const sources = ref([])
@@ -113,7 +196,26 @@ const amount = ref('')
 const selectedId = ref('')
 const saving = ref(false)
 
+// 记战利品弹窗
+const lootVisible = ref(false)
+const lootTitle = ref('')
+const goodPrice = ref('')
+const originalPrice = ref('')
+const photoPath = ref('')
+const lootSaving = ref(false)
+
 const canSave = computed(() => Number(amount.value) > 0 && !!selectedId.value)
+
+// 战利品：名称必填，好价必填（可为 0）
+const canSaveLoot = computed(() => !!lootTitle.value.trim() && isAmount(goodPrice.value))
+
+/** 是否为不小于 0 的合法金额（空串不算） */
+function isAmount(v) {
+  const s = String(v == null ? '' : v).trim()
+  if (s === '') return false
+  const n = Number(s)
+  return Number.isFinite(n) && n >= 0
+}
 
 // 来源弹窗网格每行 4 个，最多展示 4 行（超出滚动），按数量动态给出高度
 const pickerBodyStyle = computed(() => {
@@ -129,16 +231,33 @@ async function loadSources() {
   sources.value = await fetchIncomeSources()
 }
 
-/** 记一笔：金额输入只保留数字与一个小数点，且最多 2 位小数 */
-function onAmountInput(e) {
-  let v = String((e && e.detail && e.detail.value) || '').replace(/[^\d.]/g, '')
+/** 金额输入：只保留数字与一个小数点，且最多 2 位小数 */
+function sanitizeAmount(raw) {
+  let v = String(raw == null ? '' : raw).replace(/[^\d.]/g, '')
   const firstDot = v.indexOf('.')
   if (firstDot !== -1) {
     const intPart = v.slice(0, firstDot)
     const decimalPart = v.slice(firstDot + 1).replace(/\./g, '').slice(0, 2)
     v = `${intPart}.${decimalPart}`
   }
-  amount.value = v
+  return v
+}
+
+function onAmountInput(e) {
+  amount.value = sanitizeAmount(e && e.detail && e.detail.value)
+}
+
+/** 记战利品：各输入框 */
+function onLootTitleInput(e) {
+  lootTitle.value = String((e && e.detail && e.detail.value) || '')
+}
+
+function onGoodPriceInput(e) {
+  goodPrice.value = sanitizeAmount(e && e.detail && e.detail.value)
+}
+
+function onOriginalPriceInput(e) {
+  originalPrice.value = sanitizeAmount(e && e.detail && e.detail.value)
 }
 
 function selectPlatform(p) {
@@ -149,6 +268,7 @@ function openSheet() {
   amount.value = ''
   selectedId.value = ''
   pickerVisible.value = false
+  lootVisible.value = false
   amountFocus.value = false
   sheetVisible.value = true
   // 等弹窗动画开始后再聚焦，保证键盘正常弹出
@@ -214,6 +334,89 @@ async function saveRecord() {
   }
 }
 
+function openLootSheet() {
+  lootTitle.value = ''
+  goodPrice.value = ''
+  originalPrice.value = ''
+  photoPath.value = ''
+  lootSaving.value = false
+  sheetVisible.value = false
+  pickerVisible.value = false
+  lootVisible.value = true
+}
+
+function closeLootSheet() {
+  lootVisible.value = false
+  uni.hideKeyboard && uni.hideKeyboard()
+}
+
+/** 随手拍：拍照或从相册选择一张图片 */
+function choosePhoto() {
+  uni.chooseImage({
+    count: 1,
+    sizeType: ['compressed'],
+    sourceType: ['album', 'camera'],
+    success: (r) => {
+      photoPath.value = (r.tempFilePaths || [])[0] || ''
+    }
+  })
+}
+
+function removePhoto() {
+  photoPath.value = ''
+}
+
+// 保存战利品到数据库（图片先上传云存储，再写入记录）
+async function saveLoot() {
+  if (lootSaving.value) return
+  const title = lootTitle.value.trim()
+  if (!title) {
+    uni.showToast({ title: '请填写战利品', icon: 'none' })
+    return
+  }
+  if (!isAmount(goodPrice.value)) {
+    uni.showToast({ title: '请填写正确的好价', icon: 'none' })
+    return
+  }
+  const good = Number(goodPrice.value)
+  const hasOriginal = originalPrice.value.trim() !== ''
+  const original = hasOriginal ? Number(originalPrice.value) : null
+  if (hasOriginal && (!Number.isFinite(original) || original < 0)) {
+    uni.showToast({ title: '请填写正确的原价', icon: 'none' })
+    return
+  }
+
+  lootSaving.value = true
+  try {
+    let photo = ''
+    if (photoPath.value) {
+      uni.showLoading({ title: '上传中…', mask: true })
+      const ext = (photoPath.value.match(/\.(\w+)$/) || [, 'jpg'])[1]
+      photo = await uploadFile(
+        photoPath.value,
+        `loot/${Date.now()}_${Math.random().toString(36).slice(2)}.${ext}`
+      )
+      uni.hideLoading()
+    }
+
+    await callFunction('loot', {
+      action: 'add',
+      title,
+      goodPrice: good,
+      originalPrice: original,
+      photo
+    })
+    uni.showToast({ title: '已保存战利品', icon: 'success' })
+    closeLootSheet()
+  } catch (e) {
+    uni.hideLoading()
+    console.warn('[index] 战利品保存失败', e)
+    uni.showToast({ title: '保存失败，请重试', icon: 'none' })
+  } finally {
+    lootSaving.value = false
+  }
+}
+
 onShow(() => {
   loadSources()
 })
@@ -226,12 +429,18 @@ onShow(() => {
   line-height: 1.6;
 }
 
-/* 悬浮记账按钮 */
-.fab {
+/* 悬浮按钮组：记战利品 / 记账 */
+.fab-group {
   position: fixed;
   right: 32rpx;
   bottom: 48rpx;
   z-index: 90;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.fab {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -240,6 +449,12 @@ onShow(() => {
   border-radius: 50%;
   background: linear-gradient(135deg, #ffa05c 0%, $wool-primary 100%);
   box-shadow: 0 12rpx 28rpx rgba(255, 138, 61, 0.42);
+}
+
+.fab--loot {
+  margin-bottom: 24rpx;
+  background: linear-gradient(135deg, #6fd3b4 0%, $wool-income 100%);
+  box-shadow: 0 12rpx 28rpx rgba(35, 181, 133, 0.42);
 }
 
 /* 遮罩 */
@@ -480,5 +695,120 @@ onShow(() => {
 /* 按钮禁用态 */
 .wool-btn.is-disabled {
   opacity: 0.5;
+}
+
+/* 记战利品表单 */
+.loot-field {
+  margin-top: 36rpx;
+}
+
+.loot-label {
+  font-size: 26rpx;
+  color: $wool-text;
+}
+
+.loot-label__req {
+  margin-left: 6rpx;
+  color: $wool-expense;
+}
+
+.loot-label__opt {
+  margin-left: 12rpx;
+  font-size: 22rpx;
+  color: $wool-text-secondary;
+}
+
+.loot-input {
+  width: 100%;
+  height: 88rpx;
+  margin-top: 16rpx;
+  padding: 0 24rpx;
+  box-sizing: border-box;
+  font-size: 30rpx;
+  color: $wool-text;
+  background-color: $wool-bg;
+  border-radius: 16rpx;
+}
+
+.loot-amount {
+  display: flex;
+  align-items: center;
+  height: 88rpx;
+  margin-top: 16rpx;
+  padding: 0 24rpx;
+  box-sizing: border-box;
+  background-color: $wool-bg;
+  border-radius: 16rpx;
+}
+
+.loot-amount__symbol {
+  margin-right: 10rpx;
+  font-size: 32rpx;
+  font-weight: 600;
+  color: $wool-text;
+}
+
+.loot-amount__input {
+  flex: 1;
+  height: 88rpx;
+  font-size: 30rpx;
+  color: $wool-text;
+}
+
+.loot-ph {
+  color: $wool-text-placeholder;
+}
+
+.loot-divider {
+  height: 1rpx;
+  margin-top: 36rpx;
+  background-color: $wool-border;
+}
+
+.loot-photo {
+  margin-top: 16rpx;
+}
+
+.loot-photo__add {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 180rpx;
+  height: 180rpx;
+  background-color: $wool-bg;
+  border: 2rpx dashed $wool-border;
+  border-radius: 16rpx;
+}
+
+.loot-photo__tip {
+  margin-top: 12rpx;
+  font-size: 22rpx;
+  color: $wool-text-secondary;
+}
+
+.loot-photo__item {
+  position: relative;
+  width: 180rpx;
+  height: 180rpx;
+}
+
+.loot-photo__img {
+  width: 180rpx;
+  height: 180rpx;
+  border-radius: 16rpx;
+}
+
+.loot-photo__del {
+  position: absolute;
+  top: -12rpx;
+  right: -12rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40rpx;
+  height: 40rpx;
+  background-color: rgba(0, 0, 0, 0.55);
+  border-radius: 50%;
 }
 </style>

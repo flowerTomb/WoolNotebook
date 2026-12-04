@@ -8,6 +8,34 @@
       </view>
     </view>
 
+    <!-- 总览信息 -->
+    <view class="overview wool-card">
+      <text class="overview__label">{{ overviewLabel }}</text>
+      <view class="overview__main">
+        <text class="overview__symbol">¥</text>
+        <text class="overview__main-num">{{ fmt(periodIncome) }}</text>
+      </view>
+
+      <view class="overview__sub">
+        <view class="overview__sub-item">
+          <text class="overview__sub-label">今日收益</text>
+          <text class="overview__sub-num">¥{{ fmt(todayIncome) }}</text>
+        </view>
+        <view class="overview__sub-item">
+          <text class="overview__sub-label">累计收益</text>
+          <text class="overview__sub-num">¥{{ fmt(totalIncome) }}</text>
+        </view>
+      </view>
+    </view>
+
+    <!-- 列表 / 总览 选项卡 -->
+    <view class="tabs">
+      <view class="tabs__item" :class="{ 'is-active': tab === 'list' }" @click="tab = 'list'">列表</view>
+      <view class="tabs__item" :class="{ 'is-active': tab === 'overview' }" @click="tab = 'overview'">总览</view>
+    </view>
+    <!-- 选项卡内容区：暂留空白，后续开发 -->
+    <view class="tab-panel"></view>
+
     <!-- 遮罩 -->
     <view class="mask" :class="{ 'is-show': sheetVisible }" @click="closeSheet" @touchmove.stop.prevent></view>
 
@@ -72,6 +100,7 @@
 <script setup>
 import { ref, computed } from 'vue'
 import { onShow } from '@dcloudio/uni-app'
+import { callFunction } from '@/utils/cloud'
 
 const now = new Date()
 const curYear = now.getFullYear()
@@ -93,9 +122,62 @@ const draftMonth = ref(curMonth)
 
 const sheetVisible = ref(false)
 
+// 列表 / 总览 选项卡（内容暂留空白）
+const tab = ref('list')
+
+// 总览统计数据（来自数据库的用户真实数据）
+const periodIncome = ref(0)
+const todayIncome = ref(0)
+const totalIncome = ref(0)
+
 const timeLabel = computed(() =>
   pickedType.value === 'year' ? `${pickedYear.value}年` : `${pickedYear.value}年${pickedMonth.value}月`
 )
+
+// 最醒目的大数字标题：本月 / 本年 / 具体年月
+const overviewLabel = computed(() => {
+  const d = new Date()
+  const isCurYear = pickedYear.value === d.getFullYear()
+  if (pickedType.value === 'year') {
+    return isCurYear ? '本年收益' : `${pickedYear.value}年收益`
+  }
+  const isCurMonth = isCurYear && pickedMonth.value === d.getMonth() + 1
+  return isCurMonth ? '本月收益' : `${pickedYear.value}年${pickedMonth.value}月收益`
+})
+
+// 金额格式化：千分位 + 两位小数
+function fmt(n) {
+  const v = Number(n) || 0
+  const [int, dec] = v.toFixed(2).split('.')
+  return int.replace(/\B(?=(\d{3})+(?!\d))/g, ',') + '.' + dec
+}
+
+// 当前选中时间段的毫秒区间 [start, end)
+function rangeMs() {
+  if (pickedType.value === 'year') {
+    return [new Date(pickedYear.value, 0, 1).getTime(), new Date(pickedYear.value + 1, 0, 1).getTime()]
+  }
+  return [
+    new Date(pickedYear.value, pickedMonth.value - 1, 1).getTime(),
+    new Date(pickedYear.value, pickedMonth.value, 1).getTime()
+  ]
+}
+
+// 读取总览统计：时间段由前端按本地时区算好，传给云函数统计
+async function loadStats() {
+  const [startMs, endMs] = rangeMs()
+  const d = new Date()
+  const todayStartMs = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime()
+  const todayEndMs = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1).getTime()
+  try {
+    const res = await callFunction('ledger', { action: 'stats', startMs, endMs, todayStartMs, todayEndMs })
+    periodIncome.value = Number(res && res.period) || 0
+    todayIncome.value = Number(res && res.today) || 0
+    totalIncome.value = Number(res && res.total) || 0
+  } catch (e) {
+    console.warn('[ledger] 读取总览统计失败', e)
+  }
+}
 
 function openSheet() {
   // 每次打开弹窗时，草稿与当前展示保持一致
@@ -114,6 +196,7 @@ function confirm() {
   pickedYear.value = draftYear.value
   pickedMonth.value = draftMonth.value
   closeSheet()
+  loadStats()
 }
 
 // 不做存储：每次进入页面都默认显示当前自然月
@@ -122,6 +205,7 @@ onShow(() => {
   pickedYear.value = curYear
   pickedMonth.value = curMonth
   sheetVisible.value = false
+  loadStats()
 })
 </script>
 
@@ -146,6 +230,98 @@ onShow(() => {
   font-size: 28rpx;
   font-weight: 600;
   color: $wool-text;
+}
+
+/* 总览信息 */
+.overview {
+  margin-top: $wool-gap;
+}
+
+.overview__label {
+  font-size: 26rpx;
+  color: $wool-text-secondary;
+}
+
+.overview__main {
+  display: flex;
+  align-items: baseline;
+  margin-top: 12rpx;
+}
+
+.overview__symbol {
+  margin-right: 8rpx;
+  font-size: 40rpx;
+  font-weight: 600;
+  color: $wool-income;
+}
+
+.overview__main-num {
+  font-size: 72rpx;
+  font-weight: 700;
+  line-height: 1.1;
+  color: $wool-income;
+}
+
+.overview__sub {
+  display: flex;
+  margin-top: 32rpx;
+  padding-top: 28rpx;
+  border-top: 1rpx solid $wool-border;
+}
+
+.overview__sub-item {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.overview__sub-label {
+  font-size: 24rpx;
+  color: $wool-text-secondary;
+}
+
+.overview__sub-num {
+  margin-top: 10rpx;
+  font-size: 34rpx;
+  font-weight: 600;
+  color: $wool-text;
+}
+
+/* 列表 / 总览 选项卡 */
+.tabs {
+  display: flex;
+  align-items: center;
+  margin-top: $wool-gap;
+}
+
+.tabs__item {
+  position: relative;
+  margin-right: 48rpx;
+  padding-bottom: 16rpx;
+  font-size: 30rpx;
+  color: $wool-text-secondary;
+
+  &.is-active {
+    color: $wool-text;
+    font-weight: 600;
+
+    &::after {
+      content: '';
+      position: absolute;
+      left: 50%;
+      bottom: 0;
+      width: 40rpx;
+      height: 6rpx;
+      margin-left: -20rpx;
+      border-radius: 3rpx;
+      background-color: $wool-primary;
+    }
+  }
+}
+
+/* 选项卡内容区：暂留空白 */
+.tab-panel {
+  min-height: 400rpx;
 }
 
 /* 遮罩 */

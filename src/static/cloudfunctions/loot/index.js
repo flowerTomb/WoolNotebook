@@ -5,6 +5,7 @@
  * 支持 action：
  * - add            : 新增一条战利品记录 { title, goodPrice, originalPrice, photo }，返回 { ok: true, id }
  * - stats          : 统计战利品件数与节省金额，返回 { period: { count, saved }, total: { count, saved } }
+ * - list           : 查询某时间段的战利品记录（倒序），返回 { records }
  * - getCategories  : 读取战利品分类，返回 { categories: Array | null }（null 表示还没自定义，前端展示默认分类）
  * - saveCategories : 覆盖保存战利品分类，返回 { ok: true }
  *
@@ -43,6 +44,8 @@ exports.main = async (event = {}) => {
       return await addRecord(OPENID, event)
     case 'stats':
       return await getStats(OPENID, event)
+    case 'list':
+      return { records: await listRecords(OPENID, event) }
     case 'getCategories':
       return { categories: await getCategories(OPENID) }
     case 'saveCategories':
@@ -126,6 +129,23 @@ async function summaryRange(openid, startMs, endMs) {
   const list = (sumRes && sumRes.list) || []
   const saved = list.length ? Math.round((Number(list[0].saved) || 0) * 100) / 100 : 0
   return { count: cntRes.total || 0, saved }
+}
+
+/** 查询某用户指定时间段的战利品记录，按创建时间倒序（最新在最前） */
+async function listRecords(openid, event) {
+  const where = { _openid: openid }
+  if (typeof event.startMs === 'number' && typeof event.endMs === 'number') {
+    where.createdAt = _.gte(new Date(event.startMs)).and(_.lt(new Date(event.endMs)))
+  }
+
+  const res = await db
+    .collection(COLLECTION)
+    .where(where)
+    .orderBy('createdAt', 'desc')
+    .limit(1000)
+    .get()
+
+  return res.data || []
 }
 
 async function getCategories(openid) {

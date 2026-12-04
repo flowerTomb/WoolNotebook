@@ -23,6 +23,11 @@
         <text class="mine__item-text">收益来源管理</text>
         <uni-icons type="right" size="15" color="#c0c4cc" />
       </view>
+      <view class="mine__item" hover-class="mine__item--hover" @click="goLootCategory">
+        <uni-icons type="gift" size="20" color="#ff8a3d" />
+        <text class="mine__item-text">战利品分类管理</text>
+        <uni-icons type="right" size="15" color="#c0c4cc" />
+      </view>
       <view class="mine__item" hover-class="mine__item--hover" @click="goFeedback">
         <uni-icons type="chat" size="20" color="#ff8a3d" />
         <text class="mine__item-text">意见反馈</text>
@@ -205,6 +210,11 @@ async function handleEditAvatar() {
 // 收益来源管理
 function goSource() {
   uni.navigateTo({ url: '/pages/source/source' })
+}
+
+// 战利品分类管理
+function goLootCategory() {
+  uni.navigateTo({ url: '/pages/loot-category/loot-category' })
 }
 
 // 反馈建议

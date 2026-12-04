@@ -47,6 +47,12 @@
       "style": {
         "navigationBarTitleText": "收益来源"
       }
+    },
+    {
+      "path": "pages/loot-category/loot-category",
+      "style": {
+        "navigationBarTitleText": "战利品分类"
+      }
     }
   ],
   "globalStyle": {

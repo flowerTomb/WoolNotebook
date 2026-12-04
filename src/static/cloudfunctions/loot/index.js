@@ -1,9 +1,11 @@
 /**
  * 云函数：loot
- * 作用：战利品记录的写入，全部按 openid 隔离（每个用户一份数据）。
+ * 作用：战利品记录 / 战利品分类，全部按 openid 隔离（每个用户一份数据）。
  *
  * 支持 action：
- * - add : 新增一条战利品记录 { title, goodPrice, originalPrice, photo }，返回 { ok: true, id }
+ * - add            : 新增一条战利品记录 { title, goodPrice, originalPrice, photo }，返回 { ok: true, id }
+ * - getCategories  : 读取战利品分类，返回 { categories: Array | null }（null 表示还没自定义，前端展示默认分类）
+ * - saveCategories : 覆盖保存战利品分类，返回 { ok: true }
  *
  * 记录结构（集合 loot_records）：
  * {
@@ -14,6 +16,13 @@
  *   photo:         String   随手拍图片 fileID（选填，未传为空串）
  *   createdAt:     Date     创建时间
  * }
+ *
+ * 分类结构（集合 loot_categories，最多两级）：
+ * {
+ *   _id, _openid,
+ *   categories: [ { id, name, children: [ { id, name } ] } ],
+ *   createdAt, updatedAt
+ * }
  */
 const cloud = require('wx-server-sdk')
 
@@ -21,6 +30,7 @@ cloud.init({ env: cloud.DYNAMIC_CURRENT_ENV })
 
 const db = cloud.database()
 const COLLECTION = 'loot_records'
+const CATEGORY_COLLECTION = 'loot_categories'
 
 exports.main = async (event = {}) => {
   const { OPENID } = cloud.getWXContext()
@@ -28,6 +38,11 @@ exports.main = async (event = {}) => {
   switch (event.action) {
     case 'add':
       return await addRecord(OPENID, event)
+    case 'getCategories':
+      return { categories: await getCategories(OPENID) }
+    case 'saveCategories':
+      await saveCategories(OPENID, event.categories)
+      return { ok: true }
     default:
       throw new Error(`未知操作：${event.action}`)
   }
@@ -61,4 +76,44 @@ async function addRecord(openid, event) {
   })
 
   return { ok: true, id: res._id }
+}
+
+async function getCategories(openid) {
+  const res = await db.collection(CATEGORY_COLLECTION).where({ _openid: openid }).limit(1).get()
+  const doc = res.data[0]
+  if (!doc) return null
+  return Array.isArray(doc.categories) ? doc.categories : []
+}
+
+async function saveCategories(openid, categories) {
+  // 规范化：最多两层，过滤空名
+  const list = Array.isArray(categories)
+    ? categories
+        .map((c) => ({
+          id: String((c && c.id) || ''),
+          name: String((c && c.name) || '').trim(),
+          children: Array.isArray(c && c.children)
+            ? c.children
+                .map((s) => ({ id: String((s && s.id) || ''), name: String((s && s.name) || '').trim() }))
+                .filter((s) => s.name)
+            : []
+        }))
+        .filter((c) => c.name)
+    : []
+
+  const { total } = await db.collection(CATEGORY_COLLECTION).where({ _openid: openid }).count()
+  if (total === 0) {
+    await db.collection(CATEGORY_COLLECTION).add({
+      data: {
+        _openid: openid,
+        categories: list,
+        createdAt: db.serverDate(),
+        updatedAt: db.serverDate()
+      }
+    })
+  } else {
+    await db.collection(CATEGORY_COLLECTION).where({ _openid: openid }).update({
+      data: { categories: list, updatedAt: db.serverDate() }
+    })
+  }
 }

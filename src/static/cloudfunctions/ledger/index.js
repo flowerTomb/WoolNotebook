@@ -5,6 +5,7 @@
  * 支持 action：
  * - add   : 新增一条收益记录 { amount, platform, platformColor }，返回 { ok: true, id }
  * - stats : 统计收益（按 openid 隔离），返回 { period, today, total }
+ * - list  : 查询某时间段的账单记录（倒序），返回 { records }
  *
  * 记录结构（集合 ledger_records）：
  * {
@@ -12,6 +13,7 @@
  *   amount:        Number  收益金额（元，保留 2 位小数）
  *   platform:      String  平台名称
  *   platformColor: String  平台图标背景色（便于后续展示）
+ *   remark:        String  备注（预留，暂未写入）
  *   createdAt:     Date    创建时间
  * }
  */
@@ -32,6 +34,8 @@ exports.main = async (event = {}) => {
       return await addRecord(OPENID, event)
     case 'stats':
       return await getStats(OPENID, event)
+    case 'list':
+      return await listRecords(OPENID, event)
     default:
       throw new Error(`未知操作：${event.action}`)
   }
@@ -88,4 +92,21 @@ async function sumRange(openid, startMs, endMs) {
 
   const list = (res && res.list) || []
   return list.length ? Number(list[0].total) || 0 : 0
+}
+
+/** 查询某用户指定时间段的账单记录，按创建时间倒序（最新在最前） */
+async function listRecords(openid, event) {
+  const where = { _openid: openid }
+  if (typeof event.startMs === 'number' && typeof event.endMs === 'number') {
+    where.createdAt = _.gte(new Date(event.startMs)).and(_.lt(new Date(event.endMs)))
+  }
+
+  const res = await db
+    .collection(COLLECTION)
+    .where(where)
+    .orderBy('createdAt', 'desc')
+    .limit(1000)
+    .get()
+
+  return { records: res.data || [] }
 }

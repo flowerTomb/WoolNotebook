@@ -33,8 +33,53 @@
       <view class="tabs__item" :class="{ 'is-active': tab === 'list' }" @click="tab = 'list'">列表</view>
       <view class="tabs__item" :class="{ 'is-active': tab === 'overview' }" @click="tab = 'overview'">总览</view>
     </view>
-    <!-- 选项卡内容区：暂留空白，后续开发 -->
-    <view class="tab-panel"></view>
+    <!-- 选项卡内容区 -->
+    <view class="tab-panel">
+      <!-- 列表 -->
+      <template v-if="tab === 'list'">
+        <view v-if="listLoading" class="panel-tip">
+          <text class="wool-muted">加载中…</text>
+        </view>
+
+        <template v-else-if="groups.length">
+          <template v-for="m in groups" :key="m.key">
+            <!-- 按年：月份层级 -->
+            <view v-if="pickedType === 'year'" class="bill-month">{{ m.label }}</view>
+
+            <view v-for="d in m.days" :key="d.key" class="bill-day">
+              <view class="bill-day__head">
+                <text class="bill-day__label">{{ pickedType === 'year' ? d.dayLabel : d.label }}</text>
+              </view>
+
+              <view v-for="it in d.items" :key="it.id" class="bill-item">
+                <view class="bill-item__logo" :style="{ backgroundColor: it.color }">
+                  <text class="bill-item__logo-text" :style="{ color: textColor(it.color) }">{{ firstChar(it.platform) }}</text>
+                </view>
+                <view class="bill-item__body wool-flex-1">
+                  <text class="bill-item__name wool-ellipsis">{{ it.platform }}</text>
+                  <view class="bill-item__meta">
+                    <text class="bill-item__time">{{ it.time }}</text>
+                    <text v-if="it.remark" class="bill-item__remark wool-ellipsis">{{ it.remark }}</text>
+                  </view>
+                </view>
+                <text class="bill-item__amount">+{{ fmt(it.amount) }}</text>
+              </view>
+            </view>
+          </template>
+
+          <view class="bill-end">
+            <text class="wool-muted">已经到底啦</text>
+          </view>
+        </template>
+
+        <view v-else class="panel-tip">
+          <text class="wool-muted">暂无账单数据</text>
+        </view>
+      </template>
+
+      <!-- 总览：暂留空白，后续开发 -->
+      <view v-else class="panel-blank"></view>
+    </view>
 
     <!-- 遮罩 -->
     <view class="mask" :class="{ 'is-show': sheetVisible }" @click="closeSheet" @touchmove.stop.prevent></view>
@@ -101,6 +146,9 @@
 import { ref, computed } from 'vue'
 import { onShow } from '@dcloudio/uni-app'
 import { callFunction } from '@/utils/cloud'
+import { firstChar, textColor } from '@/utils/incomeSources'
+
+const WEEK = ['日', '一', '二', '三', '四', '五', '六']
 
 const now = new Date()
 const curYear = now.getFullYear()
@@ -129,6 +177,10 @@ const tab = ref('list')
 const periodIncome = ref(0)
 const todayIncome = ref(0)
 const totalIncome = ref(0)
+
+// 账单列表数据
+const records = ref([])
+const listLoading = ref(false)
 
 const timeLabel = computed(() =>
   pickedType.value === 'year' ? `${pickedYear.value}年` : `${pickedYear.value}年${pickedMonth.value}月`
@@ -179,6 +231,80 @@ async function loadStats() {
   }
 }
 
+// 读取当前时间段的账单记录（倒序）
+async function loadList() {
+  listLoading.value = true
+  const [startMs, endMs] = rangeMs()
+  try {
+    const res = await callFunction('ledger', { action: 'list', startMs, endMs })
+    records.value = Array.isArray(res && res.records) ? res.records : []
+  } catch (e) {
+    console.warn('[ledger] 读取账单列表失败', e)
+    records.value = []
+  } finally {
+    listLoading.value = false
+  }
+}
+
+// 时间左补零
+function pad2(n) {
+  return n < 10 ? `0${n}` : `${n}`
+}
+
+// 账单分组：月 -> 天 -> 记录（保持倒序，最新在最上）
+const groups = computed(() => {
+  const months = []
+  const monthIndex = {}
+
+  for (const r of records.value) {
+    const t = new Date(r.createdAt)
+    if (isNaN(t.getTime())) continue
+
+    const y = t.getFullYear()
+    const mo = t.getMonth()
+    const day = t.getDate()
+    const week = WEEK[t.getDay()]
+
+    const mk = `${y}-${mo}`
+    let m = monthIndex[mk]
+    if (!m) {
+      m = { key: mk, label: `${mo + 1}月`, days: [], dayIndex: {} }
+      monthIndex[mk] = m
+      months.push(m)
+    }
+
+    const dk = `${y}-${mo}-${day}`
+    let d = m.dayIndex[dk]
+    if (!d) {
+      d = {
+        key: dk,
+        label: `${mo + 1}月${day}日 周${week}`,
+        dayLabel: `${day}日 周${week}`,
+        items: []
+      }
+      m.dayIndex[dk] = d
+      m.days.push(d)
+    }
+
+    d.items.push({
+      id: r._id,
+      amount: Number(r.amount) || 0,
+      platform: r.platform || '',
+      color: r.platformColor || '#ff8a3d',
+      remark: r.remark || '',
+      time: `${pad2(t.getHours())}:${pad2(t.getMinutes())}`
+    })
+  }
+
+  return months
+})
+
+// 刷新总览与列表
+function refresh() {
+  loadStats()
+  loadList()
+}
+
 function openSheet() {
   // 每次打开弹窗时，草稿与当前展示保持一致
   mode.value = pickedType.value
@@ -196,7 +322,7 @@ function confirm() {
   pickedYear.value = draftYear.value
   pickedMonth.value = draftMonth.value
   closeSheet()
-  loadStats()
+  refresh()
 }
 
 // 不做存储：每次进入页面都默认显示当前自然月
@@ -205,7 +331,7 @@ onShow(() => {
   pickedYear.value = curYear
   pickedMonth.value = curMonth
   sheetVisible.value = false
-  loadStats()
+  refresh()
 })
 </script>
 
@@ -287,41 +413,142 @@ onShow(() => {
   color: $wool-text;
 }
 
-/* 列表 / 总览 选项卡 */
+/* 列表 / 总览 选项卡（带背景的分段控件） */
 .tabs {
   display: flex;
-  align-items: center;
   margin-top: $wool-gap;
+  padding: 6rpx;
+  background-color: $wool-card-bg;
+  border-radius: 40rpx;
+  box-shadow: 0 4rpx 16rpx rgba(31, 35, 41, 0.04);
 }
 
 .tabs__item {
-  position: relative;
-  margin-right: 48rpx;
-  padding-bottom: 16rpx;
-  font-size: 30rpx;
+  flex: 1;
+  height: 72rpx;
+  line-height: 72rpx;
+  font-size: 28rpx;
   color: $wool-text-secondary;
+  text-align: center;
+  border-radius: 36rpx;
+  transition: all 0.2s ease;
 
   &.is-active {
-    color: $wool-text;
+    color: #ffffff;
     font-weight: 600;
-
-    &::after {
-      content: '';
-      position: absolute;
-      left: 50%;
-      bottom: 0;
-      width: 40rpx;
-      height: 6rpx;
-      margin-left: -20rpx;
-      border-radius: 3rpx;
-      background-color: $wool-primary;
-    }
+    background: linear-gradient(135deg, #ffa05c 0%, $wool-primary 100%);
+    box-shadow: 0 6rpx 14rpx rgba(255, 138, 61, 0.28);
   }
 }
 
-/* 选项卡内容区：暂留空白 */
+/* 选项卡内容区 */
 .tab-panel {
   min-height: 400rpx;
+}
+
+.panel-tip {
+  padding: 120rpx 0;
+  text-align: center;
+}
+
+.panel-blank {
+  min-height: 400rpx;
+}
+
+/* 账单列表：按年时的月份层级 */
+.bill-month {
+  margin: $wool-gap 0 4rpx;
+  font-size: 30rpx;
+  font-weight: 600;
+  color: $wool-text;
+}
+
+/* 账单列表：天区块 */
+.bill-day {
+  margin-top: $wool-gap;
+  padding: 0 $wool-gap;
+  background-color: $wool-card-bg;
+  border-radius: $wool-radius;
+  box-shadow: 0 4rpx 16rpx rgba(31, 35, 41, 0.04);
+}
+
+.bill-day__head {
+  padding: 24rpx 0 16rpx;
+  border-bottom: 1rpx solid $wool-border;
+}
+
+.bill-day__label {
+  font-size: 24rpx;
+  color: $wool-text-secondary;
+}
+
+.bill-item {
+  display: flex;
+  align-items: center;
+  padding: 24rpx 0;
+
+  & + .bill-item {
+    border-top: 1rpx solid $wool-border;
+  }
+}
+
+.bill-item__logo {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 76rpx;
+  height: 76rpx;
+  margin-right: 20rpx;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.bill-item__logo-text {
+  font-size: 32rpx;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.bill-item__body {
+  display: flex;
+  flex-direction: column;
+}
+
+.bill-item__name {
+  font-size: 30rpx;
+  color: $wool-text;
+}
+
+.bill-item__meta {
+  display: flex;
+  align-items: center;
+  margin-top: 8rpx;
+}
+
+.bill-item__time {
+  font-size: 24rpx;
+  color: $wool-text-secondary;
+  flex-shrink: 0;
+}
+
+.bill-item__remark {
+  margin-left: 16rpx;
+  font-size: 24rpx;
+  color: $wool-text-placeholder;
+}
+
+.bill-item__amount {
+  margin-left: 16rpx;
+  font-size: 32rpx;
+  font-weight: 600;
+  color: $wool-income;
+  flex-shrink: 0;
+}
+
+/* 到底提示 */
+.bill-end {
+  padding: 40rpx 0 24rpx;
+  text-align: center;
 }
 
 /* 遮罩 */

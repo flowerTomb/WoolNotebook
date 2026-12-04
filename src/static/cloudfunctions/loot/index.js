@@ -4,6 +4,7 @@
  *
  * 支持 action：
  * - add            : 新增一条战利品记录 { title, goodPrice, originalPrice, photo }，返回 { ok: true, id }
+ * - stats          : 统计战利品件数与节省金额，返回 { period: { count, saved }, total: { count, saved } }
  * - getCategories  : 读取战利品分类，返回 { categories: Array | null }（null 表示还没自定义，前端展示默认分类）
  * - saveCategories : 覆盖保存战利品分类，返回 { ok: true }
  *
@@ -29,6 +30,8 @@ const cloud = require('wx-server-sdk')
 cloud.init({ env: cloud.DYNAMIC_CURRENT_ENV })
 
 const db = cloud.database()
+const _ = db.command
+const $ = db.command.aggregate
 const COLLECTION = 'loot_records'
 const CATEGORY_COLLECTION = 'loot_categories'
 
@@ -38,6 +41,8 @@ exports.main = async (event = {}) => {
   switch (event.action) {
     case 'add':
       return await addRecord(OPENID, event)
+    case 'stats':
+      return await getStats(OPENID, event)
     case 'getCategories':
       return { categories: await getCategories(OPENID) }
     case 'saveCategories':
@@ -71,11 +76,56 @@ async function addRecord(openid, event) {
       goodPrice: Math.round(goodPrice * 100) / 100,
       originalPrice: originalPrice === null ? null : Math.round(originalPrice * 100) / 100,
       photo: String(event.photo || ''),
+      categoryParent: String(event.categoryParent || ''),
+      categoryChild: String(event.categoryChild || ''),
       createdAt: db.serverDate()
     }
   })
 
   return { ok: true, id: res._id }
+}
+
+/**
+ * 统计战利品：时间段由前端按本地时区算好毫秒时间戳传入，避免服务端时区偏差。
+ * - period: 前端选中时间段的 { count, saved }
+ * - total : 累计的 { count, saved }
+ * 节省金额 = 原价 - 好价（仅原价存在且大于好价时计入，无原价按 0 计）。
+ */
+async function getStats(openid, event) {
+  const [period, total] = await Promise.all([
+    summaryRange(openid, event.startMs, event.endMs),
+    summaryRange(openid, null, null)
+  ])
+  return { period, total }
+}
+
+/** 汇总某用户指定时间段的战利品件数与节省金额，不传区间则汇总全部 */
+async function summaryRange(openid, startMs, endMs) {
+  const match = { _openid: openid }
+  if (typeof startMs === 'number' && typeof endMs === 'number') {
+    match.createdAt = _.gte(new Date(startMs)).and(_.lt(new Date(endMs)))
+  }
+
+  const [cntRes, sumRes] = await Promise.all([
+    db.collection(COLLECTION).where(match).count(),
+    db
+      .collection(COLLECTION)
+      .aggregate()
+      .match(match)
+      .project({
+        saved: $.cond({
+          if: $.gt([$.ifNull(['$originalPrice', '$goodPrice']), '$goodPrice']),
+          then: $.subtract([$.ifNull(['$originalPrice', '$goodPrice']), '$goodPrice']),
+          else: 0
+        })
+      })
+      .group({ _id: null, saved: $.sum('$saved') })
+      .end()
+  ])
+
+  const list = (sumRes && sumRes.list) || []
+  const saved = list.length ? Math.round((Number(list[0].saved) || 0) * 100) / 100 : 0
+  return { count: cntRes.total || 0, saved }
 }
 
 async function getCategories(openid) {

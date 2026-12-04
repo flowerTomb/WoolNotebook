@@ -143,6 +143,23 @@
 
       <!-- 选填组 -->
       <view class="loot-field">
+        <text class="loot-label">分类<text class="loot-label__opt">选填</text></text>
+        <picker
+          class="loot-picker"
+          mode="multiSelector"
+          :range="categoryRange"
+          :value="categoryIndex"
+          @change="onCategoryChange"
+          @columnchange="onCategoryColumnChange"
+        >
+          <view class="loot-picker__value">
+            <text class="loot-picker__text">{{ categoryLabel }}</text>
+            <uni-icons type="bottom" size="14" color="#9aa0a6" />
+          </view>
+        </picker>
+      </view>
+
+      <view class="loot-field">
         <text class="loot-label">随手拍<text class="loot-label__opt">选填</text></text>
         <view class="loot-photo">
           <view v-if="photoPath" class="loot-photo__item">
@@ -187,6 +204,7 @@ import { ref, computed } from 'vue'
 import { onShow } from '@dcloudio/uni-app'
 import { callFunction, uploadFile } from '@/utils/cloud'
 import { fetchIncomeSources, firstChar, textColor } from '@/utils/incomeSources'
+import { fetchLootCategories } from '@/utils/lootCategories'
 
 const sources = ref([])
 const sheetVisible = ref(false)
@@ -203,6 +221,42 @@ const goodPrice = ref('')
 const originalPrice = ref('')
 const photoPath = ref('')
 const lootSaving = ref(false)
+
+// 战利品分类（两级联动），默认选中第一个分类
+const lootCategories = ref([])
+const categoryIndex = ref([0, 0])
+
+/** 分类选择器的两列：一级分类 / 所选一级下的二级分类 */
+const categoryRange = computed(() => {
+  const list = lootCategories.value
+  const level1 = list.map((c) => c.name)
+  const parent = list[categoryIndex.value[0]]
+  const level2 = parent && parent.children.length ? parent.children.map((s) => s.name) : ['—']
+  return [level1.length ? level1 : ['暂无分类'], level2]
+})
+
+/** 当前选中的分类 {parent, child}，二级可能为空 */
+function currentCategory() {
+  const parent = lootCategories.value[categoryIndex.value[0]]
+  if (!parent) return { parent: '', child: '' }
+  const child = parent.children[categoryIndex.value[1]]
+  return { parent: parent.name, child: child ? child.name : '' }
+}
+
+const categoryLabel = computed(() => {
+  const { parent, child } = currentCategory()
+  if (!parent) return '暂无分类'
+  return child ? `${parent} / ${child}` : parent
+})
+
+/** 默认分类：日用 / 纸品，找不到时回退到第一项 */
+function defaultCategoryIndex(list) {
+  const parentIdx = list.findIndex((c) => c.name === '日用')
+  if (parentIdx < 0) return [0, 0]
+  const children = list[parentIdx].children || []
+  const childIdx = children.findIndex((s) => s.name === '纸品')
+  return [parentIdx, childIdx < 0 ? 0 : childIdx]
+}
 
 const canSave = computed(() => Number(amount.value) > 0 && !!selectedId.value)
 
@@ -334,7 +388,7 @@ async function saveRecord() {
   }
 }
 
-function openLootSheet() {
+async function openLootSheet() {
   lootTitle.value = ''
   goodPrice.value = ''
   originalPrice.value = ''
@@ -343,11 +397,28 @@ function openLootSheet() {
   sheetVisible.value = false
   pickerVisible.value = false
   lootVisible.value = true
+  // 每次打开都拉取最新分类，保证与「战利品分类管理」页一致
+  lootCategories.value = await fetchLootCategories()
+  categoryIndex.value = defaultCategoryIndex(lootCategories.value) // 默认选中「日用 / 纸品」
 }
 
 function closeLootSheet() {
   lootVisible.value = false
   uni.hideKeyboard && uni.hideKeyboard()
+}
+
+// 分类联动：切换一级分类时，二级分类重置为第一个
+function onCategoryColumnChange(e) {
+  const { column, value } = e.detail
+  if (column !== 0) return
+  const idx = [...categoryIndex.value]
+  idx[0] = value
+  idx[1] = 0
+  categoryIndex.value = idx
+}
+
+function onCategoryChange(e) {
+  categoryIndex.value = e.detail.value
 }
 
 /** 随手拍：拍照或从相册选择一张图片 */
@@ -387,6 +458,7 @@ async function saveLoot() {
   }
 
   lootSaving.value = true
+  const { parent: categoryParent, child: categoryChild } = currentCategory()
   try {
     let photo = ''
     if (photoPath.value) {
@@ -404,7 +476,9 @@ async function saveLoot() {
       title,
       goodPrice: good,
       originalPrice: original,
-      photo
+      photo,
+      categoryParent,
+      categoryChild
     })
     uni.showToast({ title: '已保存战利品', icon: 'success' })
     closeLootSheet()
@@ -728,6 +802,29 @@ onShow(() => {
   color: $wool-text;
   background-color: $wool-bg;
   border-radius: 16rpx;
+}
+
+.loot-picker__value {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 88rpx;
+  margin-top: 16rpx;
+  padding: 0 24rpx;
+  box-sizing: border-box;
+  font-size: 30rpx;
+  color: $wool-text;
+  background-color: $wool-bg;
+  border-radius: 16rpx;
+}
+
+.loot-picker__text {
+  flex: 1;
+  min-width: 0;
+  margin-right: 12rpx;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 
 .loot-amount {

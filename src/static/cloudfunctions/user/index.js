@@ -40,7 +40,9 @@ async function updateProfile(openid, event) {
     avatar: event.avatar || '',
     updatedAt: db.serverDate()
   }
+  console.log('查询了2',data)
   const { total } = await db.collection(USERS).where({ _openid: openid }).count()
+  console.log('查询结果',db.collection(USERS))
   if (total === 0) {
     await db.collection(USERS).add({
       data: { _openid: openid, createdAt: db.serverDate(), ...data }

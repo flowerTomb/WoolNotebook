@@ -13,15 +13,15 @@
       }
     },
     {
-      "path": "pages/count/count",
+      "path": "pages/ledger/ledger",
       "style": {
-        "navigationBarTitleText": "统计"
+        "navigationBarTitleText": "账本"
       }
     },
     {
-      "path": "pages/hot/hot",
+      "path": "pages/loot/loot",
       "style": {
-        "navigationBarTitleText": "热门"
+        "navigationBarTitleText": "战利品"
       }
     },
     {
@@ -40,6 +40,12 @@
       "path": "pages/contact/contact",
       "style": {
         "navigationBarTitleText": "联系我们"
+      }
+    },
+    {
+      "path": "pages/source/source",
+      "style": {
+        "navigationBarTitleText": "收益来源"
       }
     }
   ],
@@ -64,16 +70,16 @@
         "selectedIconPath": "static/tabbar/home-active.png"
       },
       {
-        "pagePath": "pages/count/count",
-        "text": "统计",
-        "iconPath": "static/tabbar/stats.png",
-        "selectedIconPath": "static/tabbar/stats-active.png"
+        "pagePath": "pages/ledger/ledger",
+        "text": "账本",
+        "iconPath": "static/tabbar/ledger.png",
+        "selectedIconPath": "static/tabbar/ledger-active.png"
       },
       {
-        "pagePath": "pages/hot/hot",
-        "text": "热门",
-        "iconPath": "static/tabbar/bill.png",
-        "selectedIconPath": "static/tabbar/bill-active.png"
+        "pagePath": "pages/loot/loot",
+        "text": "战利品",
+        "iconPath": "static/tabbar/loot.png",
+        "selectedIconPath": "static/tabbar/loot-active.png"
       },
       {
         "pagePath": "pages/mine/mine",

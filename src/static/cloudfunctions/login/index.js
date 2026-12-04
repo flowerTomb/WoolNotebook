@@ -15,7 +15,9 @@ exports.main = async () => {
 
   // 首次登录写入用户记录，之后仅更新最后登录时间
   try {
+    console.log('查询')
     const { total } = await db.collection(USERS).where({ _openid: OPENID }).count()
+    console.log('查询结果',db.collection(USERS))
     if (total === 0) {
       await db.collection(USERS).add({
         data: {

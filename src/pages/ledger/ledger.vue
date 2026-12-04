@@ -1,11 +1,11 @@
 <template>
   <view class="wool-page blank">
-    <text class="blank__text">热门页面</text>
+    <text class="blank__text">账本页面</text>
   </view>
 </template>
 
 <script setup>
-// 热门页（Tab：热门）—— 暂留空，仅一行汉字标注
+// 账本页（Tab：账本）—— 暂留空，仅一行汉字标注
 </script>
 
 <style lang="scss" scoped>

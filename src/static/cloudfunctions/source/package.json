@@ -1,0 +1,9 @@
+{
+  "name": "source",
+  "version": "1.0.0",
+  "description": "用户收益来源读写（按 openid 隔离）",
+  "main": "index.js",
+  "dependencies": {
+    "wx-server-sdk": "~2.6.3"
+  }
+}

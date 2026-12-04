@@ -18,6 +18,11 @@
 
     <!-- 功能 item 区 -->
     <view class="wool-card mine__menu">
+      <view class="mine__item" hover-class="mine__item--hover" @click="goSource">
+        <uni-icons type="wallet" size="20" color="#ff8a3d" />
+        <text class="mine__item-text">收益来源管理</text>
+        <uni-icons type="right" size="15" color="#c0c4cc" />
+      </view>
       <view class="mine__item" hover-class="mine__item--hover" @click="goFeedback">
         <uni-icons type="chat" size="20" color="#ff8a3d" />
         <text class="mine__item-text">意见反馈</text>
@@ -39,16 +44,10 @@ import { ref, computed } from 'vue'
 import { onShow } from '@dcloudio/uni-app'
 import { useUser } from '@/store/user'
 import { isCloudSupported, callFunction, uploadFile } from '@/utils/cloud'
-
-/* 称号：先写死，后续可接入成就体系 */
 const title = '薅羊毛新手'
-
 const STORAGE_KEY = 'wool:profile'
-
-/* 随机昵称素材 */
 const NICK_PREFIX = ['勤劳的', '快乐的', '机灵的', '元气满满的', '低调的', '飞速的', '靠谱的', '专注的']
 const NICK_SUFFIX = ['羊毛党', '捡漏达人', '省钱小能手', '剁手侠', '薅毛人', '折扣猎手', '羊毛星人', '省钱专家']
-/* 随机头像素材（emoji + 背景色），按 openid 稳定生成 */
 const AVATAR_EMOJIS = ['🐑', '🦊', '🐱', '🐶', '🐼', '🐨', '🦁', '🐯', '🐷', '🐸', '🐵', '🦄', '🐝', '🦉', '🐧', '🐰']
 const AVATAR_COLORS = ['#ffd8b8', '#ffe1a8', '#c9e7ff', '#d8f3e6', '#ffd6e0', '#e3d8ff', '#d9f2ff', '#ffe8cc']
 
@@ -59,6 +58,7 @@ const nickname = ref('')
 const avatar = ref('') // 云端头像地址；为空时展示随机 emoji 头像
 const loading = ref(false)
 
+// 计算字符串的 hash 值，按 openid 稳定生成
 function hash(str) {
   let h = 0
   for (let i = 0; i < str.length; i++) h = (h * 31 + str.charCodeAt(i)) >>> 0
@@ -68,15 +68,17 @@ function hash(str) {
 const seed = computed(() => userState.openid || 'wool-notebook')
 const avatarEmoji = computed(() => AVATAR_EMOJIS[hash(seed.value) % AVATAR_EMOJIS.length])
 const avatarColor = computed(() => AVATAR_COLORS[hash(seed.value + '#bg') % AVATAR_COLORS.length])
-
+// 随机选择一个元素
 function pick(arr) {
   return arr[Math.floor(Math.random() * arr.length)]
 }
 
+// 随机昵称
 function randomNickname() {
   return pick(NICK_PREFIX) + pick(NICK_SUFFIX) + Math.floor(Math.random() * 90 + 10)
 }
 
+// 从本地缓存加载用户资料
 function loadLocal() {
   try {
     const p = uni.getStorageSync(STORAGE_KEY)
@@ -87,6 +89,7 @@ function loadLocal() {
   return null
 }
 
+// 保存用户资料到本地缓存
 function saveLocal() {
   try {
     uni.setStorageSync(STORAGE_KEY, { nickname: nickname.value, avatar: avatar.value })
@@ -95,6 +98,7 @@ function saveLocal() {
   }
 }
 
+// 保存用户资料到云端
 async function saveToCloud() {
   if (!cloudEnabled || !userState.openid) return
   try {
@@ -104,6 +108,7 @@ async function saveToCloud() {
   }
 }
 
+// 获取用户信息
 async function loadProfile() {
   if (loading.value) return
   loading.value = true
@@ -124,6 +129,7 @@ async function loadProfile() {
     if (!userState.openid) await login()
     if (!userState.openid) return
     const res = await callFunction('user', { action: 'get' })
+    // 
     const profile = res && res.profile
     if (profile && profile.nickname) {
       nickname.value = profile.nickname
@@ -196,10 +202,17 @@ async function handleEditAvatar() {
   }
 }
 
+// 收益来源管理
+function goSource() {
+  uni.navigateTo({ url: '/pages/source/source' })
+}
+
+// 反馈建议
 function goFeedback() {
   uni.navigateTo({ url: '/pages/feedback/feedback' })
 }
 
+// 联系我们
 function goContact() {
   uni.navigateTo({ url: '/pages/contact/contact' })
 }

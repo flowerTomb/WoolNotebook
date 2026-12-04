@@ -1,11 +1,11 @@
 <template>
   <view class="wool-page blank">
-    <text class="blank__text">统计页面</text>
+    <text class="blank__text">战利品页面</text>
   </view>
 </template>
 
 <script setup>
-// 统计页（Tab：统计）—— 暂留空，仅一行汉字标注
+// 战利品页（Tab：战利品）—— 暂留空，仅一行汉字标注
 </script>
 
 <style lang="scss" scoped>

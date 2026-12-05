@@ -1,6 +1,5 @@
 <template>
   <view class="wool-page index">
-    <!-- 首页主内容：占据约 3/4 屏 -->
     <view class="index__main">
       <!-- 每日一句：滚动展示，每天轮换 -->
       <view class="quote">
@@ -60,7 +59,7 @@
         </view>
       </view>
 
-      <!-- 我的待办：tab 标题居左，右侧新增按钮 -->
+      <!-- 我的待办 -->
       <view class="todo wool-card">
         <view class="todo__head">
           <text class="todo__title">我的待办</text>
@@ -72,10 +71,7 @@
 
         <view v-if="todos.length" class="todo__list">
           <view v-for="t in todos" :key="t.id" class="todo-item" :class="{ 'is-done': t.done }">
-            <!-- 左滑露出的删除按钮（在内容层下方） -->
             <view class="todo-item__del" @click="onDeleteTodo(t)">删除</view>
-
-            <!-- 内容层：左滑平移 -->
             <view
               class="todo-item__wrap"
               :class="{ 'is-anim': !swiping }"
@@ -101,7 +97,7 @@
       </view>
     </view>
 
-    <!-- 悬浮按钮组：记战利品 / 记账（暂时隐藏，保留结构以便后续恢复） -->
+    <!-- 样式冲突 暂时隐藏-->
     <view class="fab-group fab-group--hidden">
       <view class="fab fab--loot" @click="openLootSheet">
         <uni-icons type="gift" size="26" color="#ffffff" />
@@ -111,7 +107,7 @@
       </view>
     </view>
 
-    <!-- 记一笔弹窗（底部弹出） -->
+    <!-- 记一笔弹窗 -->
     <view class="mask" :class="{ 'is-show': sheetVisible }" @click="closeSheet" @touchmove.stop.prevent></view>
     <view class="sheet" :class="{ 'is-show': sheetVisible }">
       <view class="sheet__head">
@@ -173,7 +169,7 @@
       </view>
     </view>
 
-    <!-- 选择来源弹窗：数据与「收益来源管理」一致 -->
+    <!-- 选择来源弹窗 -->
     <view class="mask mask--picker" :class="{ 'is-show': pickerVisible }" @click="closePicker" @touchmove.stop.prevent></view>
     <view class="sheet sheet--picker" :class="{ 'is-show': pickerVisible }">
       <view class="sheet__head">
@@ -198,7 +194,7 @@
       </scroll-view>
     </view>
 
-    <!-- 记战利品弹窗（底部弹出） -->
+    <!-- 记战利品弹窗 -->
     <view class="mask" :class="{ 'is-show': lootVisible }" @click="closeLootSheet" @touchmove.stop.prevent></view>
     <view class="sheet" :class="{ 'is-show': lootVisible }">
       <view class="sheet__head">
@@ -293,7 +289,7 @@
       </view>
     </view>
 
-    <!-- 新增待办弹窗（底部弹出） -->
+    <!-- 新增待办弹窗 -->
     <view class="mask" :class="{ 'is-show': todoVisible }" @click="closeTodoSheet" @touchmove.stop.prevent></view>
     <view class="sheet" :class="{ 'is-show': todoVisible }">
       <view class="sheet__head">
@@ -341,7 +337,7 @@ import { callFunction, uploadFile } from '@/utils/cloud'
 import { fetchIncomeSources, firstChar, textColor } from '@/utils/incomeSources'
 import { fetchLootCategories } from '@/utils/lootCategories'
 
-// 每日一句：30 句，按天轮换
+// 每日一句：30 句，随便写死吧先
 const QUOTES = [
   '越努力，越幸运。',
   '今天多省一点，明天多赚一点。',
@@ -382,7 +378,7 @@ const todoContent = ref('')
 const todoExpect = ref('')
 const todoSaving = ref(false)
 
-// 左滑删除：id -> 平移像素（<=0 表示向左露出删除按钮）
+// 左滑删除
 const swipeOffset = ref({})
 const swiping = ref(false)
 const SYS_WIDTH = uni.getSystemInfoSync().windowWidth || 375
@@ -427,8 +423,6 @@ const lootSaving = ref(false)
 // 战利品分类（两级联动），默认选中第一个分类
 const lootCategories = ref([])
 const categoryIndex = ref([0, 0])
-
-/** 分类选择器的两列：一级分类 / 所选一级下的二级分类 */
 const categoryRange = computed(() => {
   const list = lootCategories.value
   const level1 = list.map((c) => c.name)
@@ -436,8 +430,6 @@ const categoryRange = computed(() => {
   const level2 = parent && parent.children.length ? parent.children.map((s) => s.name) : ['—']
   return [level1.length ? level1 : ['暂无分类'], level2]
 })
-
-/** 当前选中的分类 {parent, child}，二级可能为空 */
 function currentCategory() {
   const parent = lootCategories.value[categoryIndex.value[0]]
   if (!parent) return { parent: '', child: '' }
@@ -450,8 +442,6 @@ const categoryLabel = computed(() => {
   if (!parent) return '暂无分类'
   return child ? `${parent} / ${child}` : parent
 })
-
-/** 默认分类：日用 / 纸品，找不到时回退到第一项 */
 function defaultCategoryIndex(list) {
   const parentIdx = list.findIndex((c) => c.name === '日用')
   if (parentIdx < 0) return [0, 0]
@@ -462,10 +452,9 @@ function defaultCategoryIndex(list) {
 
 const canSave = computed(() => Number(amount.value) > 0 && !!selectedId.value)
 
-// 战利品：名称必填，好价必填（可为 0）
+// 战利品
 const canSaveLoot = computed(() => !!lootTitle.value.trim() && isAmount(goodPrice.value))
 
-/** 是否为不小于 0 的合法金额（空串不算） */
 function isAmount(v) {
   const s = String(v == null ? '' : v).trim()
   if (s === '') return false
@@ -473,7 +462,6 @@ function isAmount(v) {
   return Number.isFinite(n) && n >= 0
 }
 
-// 来源弹窗网格每行 4 个，最多展示 4 行（超出滚动），按数量动态给出高度
 const pickerBodyStyle = computed(() => {
   const rows = Math.min(4, Math.max(1, Math.ceil(sources.value.length / 4)))
   return { height: `${rows * 200}rpx` }
@@ -551,14 +539,10 @@ function openPicker() {
 function closePicker() {
   pickerVisible.value = false
 }
-
-/** 选择来源后回显到记账弹窗上 */
 function pickSource(p) {
   selectedId.value = p.id
   pickerVisible.value = false
 }
-
-// 保存这笔记录到数据库（仅记账，不含统计 / 列表展示）
 async function saveRecord() {
   if (saving.value) return
   const value = Number(amount.value)
@@ -600,9 +584,8 @@ async function openLootSheet() {
   sheetVisible.value = false
   pickerVisible.value = false
   lootVisible.value = true
-  // 每次打开都拉取最新分类，保证与「战利品分类管理」页一致
   lootCategories.value = await fetchLootCategories()
-  categoryIndex.value = defaultCategoryIndex(lootCategories.value) // 默认选中「日用 / 纸品」
+  categoryIndex.value = defaultCategoryIndex(lootCategories.value) 
 }
 
 function closeLootSheet() {
@@ -610,7 +593,6 @@ function closeLootSheet() {
   uni.hideKeyboard && uni.hideKeyboard()
 }
 
-// 分类联动：切换一级分类时，二级分类重置为第一个
 function onCategoryColumnChange(e) {
   const { column, value } = e.detail
   if (column !== 0) return
@@ -624,7 +606,6 @@ function onCategoryChange(e) {
   categoryIndex.value = e.detail.value
 }
 
-/** 随手拍：拍照或从相册选择一张图片 */
 function choosePhoto() {
   uni.chooseImage({
     count: 1,
@@ -640,7 +621,7 @@ function removePhoto() {
   photoPath.value = ''
 }
 
-// 保存战利品到数据库（图片先上传云存储，再写入记录）
+// 保存战利品到数据库（图片先上传云存储）
 async function saveLoot() {
   if (lootSaving.value) return
   const title = lootTitle.value.trim()
@@ -695,14 +676,14 @@ async function saveLoot() {
   }
 }
 
-// 金额格式化：千分位 + 两位小数
+// 金额格式化
 function fmt(n) {
   const v = Number(n) || 0
   const [int, dec] = v.toFixed(2).split('.')
   return int.replace(/\B(?=(\d{3})+(?!\d))/g, ',') + '.' + dec
 }
 
-// 读取收益统计（累计 / 本月 / 今日）
+// 读取收益统计
 async function loadIncomeStats() {
   const d = new Date()
   const monthStartMs = new Date(d.getFullYear(), d.getMonth(), 1).getTime()
@@ -720,7 +701,7 @@ async function loadIncomeStats() {
   }
 }
 
-// 读取战利品统计（累计件数 / 累计约省 / 本月收获）
+// 读取战利品统计
 async function loadLootStats() {
   const d = new Date()
   const monthStartMs = new Date(d.getFullYear(), d.getMonth(), 1).getTime()
@@ -736,7 +717,7 @@ async function loadLootStats() {
   }
 }
 
-// 读取首页累计统计（收益 / 战利品）
+// 读取首页累计统计
 function loadOverview() {
   loadIncomeStats()
   loadLootStats()
@@ -754,7 +735,6 @@ async function loadTodos() {
         expected: r.expected || '',
         done: !!r.done
       }))
-      // 未完成的排在最上方，已完成的依次排在最后（同组内保持原顺序）
       .sort((a, b) => (a.done ? 1 : 0) - (b.done ? 1 : 0))
     swipeOffset.value = {}
   } catch (e) {
@@ -785,7 +765,6 @@ function onTodoExpectInput(e) {
   todoExpect.value = String((e && e.detail && e.detail.value) || '')
 }
 
-// 保存待办到数据库（绑定当前用户 openid）
 async function saveTodo() {
   if (todoSaving.value) return
   const content = todoContent.value.trim()
@@ -813,7 +792,6 @@ async function saveTodo() {
   }
 }
 
-// 关闭其它已打开的左滑项（保留当前正在滑动的这条）
 function closeOtherSwipe(keepId) {
   const next = {}
   for (const k of Object.keys(swipeOffset.value)) next[k] = 0
@@ -862,7 +840,6 @@ function onTodoTouchEnd(id) {
   swiping.value = false
 }
 
-// 勾选待办：二次确认后标记为已完成
 function onConfirmDone(t) {
   if (t.done) return
   // 已左滑打开时，先收起再操作
@@ -891,7 +868,6 @@ async function completeTodo(t) {
   }
 }
 
-// 左滑删除该条待办
 async function onDeleteTodo(t) {
   try {
     await callFunction('todo', { action: 'remove', id: t.id })
@@ -911,7 +887,6 @@ onShow(() => {
 </script>
 
 <style lang="scss" scoped>
-/* 首页主内容：约 3/4 屏 */
 .index__main {
   display: flex;
   flex-direction: column;
@@ -984,7 +959,6 @@ onShow(() => {
   color: $wool-text-secondary;
 }
 
-/* 面板右上角的小按钮：记一笔 */
 .panel__btn {
   display: flex;
   align-items: center;
@@ -1116,7 +1090,6 @@ onShow(() => {
   overflow: hidden;
 }
 
-/* 左滑露出的删除按钮 */
 .todo-item__del {
   position: absolute;
   top: 0;
@@ -1229,7 +1202,6 @@ onShow(() => {
   color: $wool-text-placeholder;
 }
 
-/* 悬浮按钮组：记战利品 / 记账 */
 .fab-group {
   position: fixed;
   right: 32rpx;
@@ -1240,7 +1212,6 @@ onShow(() => {
   align-items: center;
 }
 
-/* 暂时隐藏悬浮按钮组：需恢复显示时删掉该类名即可 */
 .fab-group--hidden {
   display: none;
 }

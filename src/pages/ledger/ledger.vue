@@ -122,7 +122,7 @@
         <view class="seg__item" :class="{ 'is-active': mode === 'year' }" @click="mode = 'year'">按年</view>
       </view>
 
-      <!-- 按月：先选年（横向）再选月 -->
+      <!-- 按月 -->
       <template v-if="mode === 'month'">
         <scroll-view class="year-row" scroll-x :show-scrollbar="false">
           <view class="year-row__inner">
@@ -147,7 +147,7 @@
         </view>
       </template>
 
-      <!-- 按年：只选年 -->
+      <!-- 按年 -->
       <view v-else class="year-grid">
         <view
           v-for="y in years"
@@ -173,49 +173,40 @@ import { callFunction } from '@/utils/cloud'
 import { firstChar, textColor } from '@/utils/incomeSources'
 
 const WEEK = ['日', '一', '二', '三', '四', '五', '六']
-
-// 饼图低饱和配色（风格更高级）
+// 饼图与图例共用的一套低饱和配色，按数据条数循环取用
 const PIE_COLORS = ['#e3a87c', '#a9bfa8', '#9fb3c8', '#c6b4d6', '#d8c9a3', '#c9a7a7', '#93a7b5', '#b7c1a2']
-
 const instance = getCurrentInstance()
-
+// 年份选择范围：当前年份前后各若干年
 const now = new Date()
 const curYear = now.getFullYear()
 const curMonth = now.getMonth() + 1
-
-// 年份可选范围：当前年份往前 5 年、往后 1 年
 const years = []
 for (let y = curYear - 5; y <= curYear + 1; y++) years.push(y)
-
-// 已确认的展示状态
-const pickedType = ref('month') // 'month' | 'year'
+// 时间选择状态：picked* 是已生效时间（决定页面展示的数据），draft* 是弹窗内的草稿值，
+// 确认后才写回 picked*；mode 控制弹窗内按月 / 按年的切换
+const pickedType = ref('month')
 const pickedYear = ref(curYear)
 const pickedMonth = ref(curMonth)
-
-// 弹窗内的草稿状态（确认后才回显到左上角）
 const mode = ref('month')
 const draftYear = ref(curYear)
 const draftMonth = ref(curMonth)
-
 const sheetVisible = ref(false)
-
-// 列表 / 总览 选项卡（内容暂留空白）
 const tab = ref('list')
 
-// 总览统计数据（来自数据库的用户真实数据）
+// 页面展示数据：区间收益 / 今日收益 / 累计收益 / 明细列表
 const periodIncome = ref(0)
 const todayIncome = ref(0)
 const totalIncome = ref(0)
-
-// 账单列表数据
 const records = ref([])
 const listLoading = ref(false)
 
+// 时间选择器
 const timeLabel = computed(() =>
   pickedType.value === 'year' ? `${pickedYear.value}年` : `${pickedYear.value}年${pickedMonth.value}月`
 )
 
-// 最醒目的大数字标题：本月 / 本年 / 具体年月
+
+// 总览标题
 const overviewLabel = computed(() => {
   const d = new Date()
   const isCurYear = pickedYear.value === d.getFullYear()
@@ -226,14 +217,16 @@ const overviewLabel = computed(() => {
   return isCurMonth ? '本月收益' : `${pickedYear.value}年${pickedMonth.value}月收益`
 })
 
-// 金额格式化：千分位 + 两位小数
+
+// 金额格式化：保留两位小数并加千分位分隔
 function fmt(n) {
   const v = Number(n) || 0
   const [int, dec] = v.toFixed(2).split('.')
   return int.replace(/\B(?=(\d{3})+(?!\d))/g, ',') + '.' + dec
 }
 
-// 当前选中时间段的毫秒区间 [start, end)
+
+// 注意开闭性，用于云函数按时间过滤
 function rangeMs() {
   if (pickedType.value === 'year') {
     return [new Date(pickedYear.value, 0, 1).getTime(), new Date(pickedYear.value + 1, 0, 1).getTime()]
@@ -244,7 +237,8 @@ function rangeMs() {
   ]
 }
 
-// 读取总览统计：时间段由前端按本地时区算好，传给云函数统计
+
+// 读取总览统计：区间收益、今日收益、累计收益
 async function loadStats() {
   const [startMs, endMs] = rangeMs()
   const d = new Date()
@@ -260,7 +254,8 @@ async function loadStats() {
   }
 }
 
-// 读取当前时间段的账单记录（倒序）
+
+// 读取当前区间内的账单明细
 async function loadList() {
   listLoading.value = true
   const [startMs, endMs] = rangeMs()
@@ -275,12 +270,13 @@ async function loadList() {
   }
 }
 
-// 时间左补零
+
 function pad2(n) {
   return n < 10 ? `0${n}` : `${n}`
 }
 
-// 账单分组：月 -> 天 -> 记录（保持倒序，最新在最上）
+
+// 把平铺的账单记录按月到天两级聚合，供列表分层渲染
 const groups = computed(() => {
   const months = []
   const monthIndex = {}
@@ -328,13 +324,15 @@ const groups = computed(() => {
   return months
 })
 
-// 刷新总览与列表
+
+// 时间或数据变化后，重新拉取统计与列表
 function refresh() {
   loadStats()
   loadList()
 }
 
-// 收益走势数据：按月 → 当月每天；按年 → 全年每月
+
+// 走势按年时聚合到 12 个月，按月时聚合到当月每一天
 const trend = computed(() => {
   if (pickedType.value === 'year') {
     const arr = Array.from({ length: 12 }, (_, i) => ({ label: `${i + 1}月`, value: 0 }))
@@ -355,7 +353,8 @@ const trend = computed(() => {
   return arr
 })
 
-// 收益来源占比（饼图数据），使用低饱和配色
+
+// 按平台聚合后降序排列，并计算百分比
 const sourceBreakdown = computed(() => {
   const map = {}
   let total = 0
@@ -377,12 +376,13 @@ const sourceBreakdown = computed(() => {
     }))
 })
 
-// 项目主色
+
 const BRAND_COLOR = '#ff8a3d'
 
-// 读取 canvas 2d 节点，按 dpr 传给 uCharts 绘制（仅微信小程序）
+
+// 按设备像素比设置画布尺寸后，再用 uCharts 绘制
 function createChart(selector, build) {
-  // #ifdef MP-WEIXIN
+
   if (!instance) return
   uni
     .createSelectorQuery()
@@ -400,7 +400,7 @@ function createChart(selector, build) {
       canvas.width = width
       canvas.height = height
       ctx.clearRect(0, 0, width, height)
-      // uCharts 为配置式图表：折线 / 环形等绘制细节全部由 options 声明
+
       new uCharts({
         context: ctx,
         canvas2d: true,
@@ -412,10 +412,10 @@ function createChart(selector, build) {
         ...build()
       })
     })
-  // #endif
 }
 
-// 收益走势图：折线图（按月显示每天、按年显示每月）
+
+// 折线图：收益走势
 function renderTrend() {
   createChart('#trendChart', () => ({
     type: 'line',
@@ -431,7 +431,7 @@ function renderTrend() {
   }))
 }
 
-// 收益一览：环形图，低饱和配色，中心显示总收益
+// 收益来源占比
 function renderPie() {
   const total = sourceBreakdown.value.reduce((s, d) => s + d.value, 0)
   createChart('#pieChart', () => ({
@@ -443,7 +443,6 @@ function renderPie() {
           return {
             name: s.name,
             value: s.value,
-            // 仅面积大于 20% 的块标注文字，避免文字拥挤；折线连接文字与对应块
             labelShow: ratio > 0.2,
             labelText: `${s.name} ${s.percentText}`,
             textColor: '#1f2329'
@@ -472,7 +471,8 @@ function renderPie() {
   }))
 }
 
-// 切到总览、或数据变化时重绘图表
+// 这里特殊情况需等 DOM和canvas 节点就绪，
+// 因此放到 nextTick + 短延时后再绘制
 watch([tab, trend, sourceBreakdown, pickedType], () => {
   if (tab.value !== 'overview') return
   nextTick(() => {
@@ -483,8 +483,8 @@ watch([tab, trend, sourceBreakdown, pickedType], () => {
   })
 })
 
+// 打开弹窗初始化草稿值
 function openSheet() {
-  // 每次打开弹窗时，草稿与当前展示保持一致
   mode.value = pickedType.value
   draftYear.value = pickedYear.value
   draftMonth.value = pickedMonth.value
@@ -503,7 +503,6 @@ function confirm() {
   refresh()
 }
 
-// 不做存储：每次进入页面都默认显示当前自然月，并回到「列表」tab
 onShow(() => {
   tab.value = 'list'
   pickedType.value = 'month'
@@ -520,7 +519,7 @@ onShow(() => {
   align-items: center;
 }
 
-/* 左上角时间选择 */
+
 .time-picker {
   display: flex;
   align-items: center;
@@ -537,7 +536,7 @@ onShow(() => {
   color: $wool-text;
 }
 
-/* 总览信息 */
+
 .overview {
   margin-top: $wool-gap;
 }
@@ -592,7 +591,6 @@ onShow(() => {
   color: $wool-text;
 }
 
-/* 列表 / 总览 选项卡（带背景的分段控件） */
 .tabs {
   display: flex;
   margin-top: $wool-gap;
@@ -620,7 +618,7 @@ onShow(() => {
   }
 }
 
-/* 选项卡内容区 */
+
 .tab-panel {
   min-height: 400rpx;
 }
@@ -630,7 +628,7 @@ onShow(() => {
   text-align: center;
 }
 
-/* 统计卡片 */
+
 .stat-card {
   margin-top: $wool-gap;
   padding: $wool-gap;
@@ -646,7 +644,7 @@ onShow(() => {
   color: $wool-text;
 }
 
-/* 收益走势折线图 */
+
 .trend-canvas {
   display: block;
   width: 100%;
@@ -654,7 +652,7 @@ onShow(() => {
   margin-top: 24rpx;
 }
 
-/* 收益一览环形图 */
+
 .pie-wrap {
   display: flex;
   flex-direction: column;
@@ -708,7 +706,7 @@ onShow(() => {
   flex-shrink: 0;
 }
 
-/* 账单列表：按年时的月份层级 */
+
 .bill-month {
   margin: $wool-gap 0 4rpx;
   font-size: 30rpx;
@@ -716,7 +714,7 @@ onShow(() => {
   color: $wool-text;
 }
 
-/* 账单列表：天区块 */
+
 .bill-day {
   margin-top: $wool-gap;
   padding: 0 $wool-gap;
@@ -798,13 +796,13 @@ onShow(() => {
   flex-shrink: 0;
 }
 
-/* 到底提示 */
+
 .bill-end {
   padding: 40rpx 0 24rpx;
   text-align: center;
 }
 
-/* 遮罩 */
+
 .mask {
   position: fixed;
   top: 0;
@@ -823,7 +821,7 @@ onShow(() => {
   }
 }
 
-/* 底部弹层 */
+
 .sheet {
   position: fixed;
   left: 0;
@@ -869,7 +867,7 @@ onShow(() => {
   margin-top: 48rpx;
 }
 
-/* 按年 / 按月 分段控件 */
+
 .seg {
   display: flex;
   margin-top: 32rpx;
@@ -896,7 +894,7 @@ onShow(() => {
   }
 }
 
-/* 年份横向选择 */
+
 .year-row {
   margin-top: 36rpx;
   white-space: nowrap;
@@ -922,7 +920,7 @@ onShow(() => {
   }
 }
 
-/* 月份网格 */
+
 .month-grid {
   display: flex;
   flex-wrap: wrap;
@@ -958,7 +956,7 @@ onShow(() => {
   }
 }
 
-/* 年份网格（按年模式） */
+
 .year-grid {
   display: flex;
   flex-wrap: wrap;

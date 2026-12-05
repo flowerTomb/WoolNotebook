@@ -72,7 +72,7 @@ async function persist() {
   }
 }
 
-// 添加来源：弹窗输入名称 → 生成首字圆形图标 → 加入列表并同步云端
+// 添加来源
 function handleAdd() {
   uni.showModal({
     title: '添加收益来源',
@@ -90,6 +90,7 @@ function handleAdd() {
         uni.showToast({ title: '该来源已存在', icon: 'none' })
         return
       }
+      // 时间戳+随机数生成唯一 ID
       sources.value.push({
         id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
         name,
@@ -101,7 +102,7 @@ function handleAdd() {
   })
 }
 
-// 移除来源：二次确认后移除并同步云端
+// 移除来源，同步云端
 function handleRemove(item) {
   uni.showModal({
     title: '移除来源',
@@ -183,7 +184,7 @@ onShow(() => {
   padding: 80rpx 0;
 }
 
-/* 底部添加按钮：通栏宽度，固定在页面下方 */
+/* 底部添加按钮 */
 .source__bar {
   position: fixed;
   left: 0;

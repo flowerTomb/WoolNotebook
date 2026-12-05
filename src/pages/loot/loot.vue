@@ -1,6 +1,6 @@
 <template>
   <view class="wool-page loot">
-    <!-- 顶部左侧时间选择：默认当前自然月 -->
+    <!-- 顶部时间选择 -->
     <view class="loot__head">
       <view class="time-picker" @click="openSheet">
         <text class="time-picker__text">{{ timeLabel }}</text>
@@ -27,14 +27,14 @@
       </view>
     </view>
 
-    <!-- 列表 / 分类 选项卡 -->
+    <!-- 列表和分类选项卡 -->
     <view class="tabs">
       <view class="tabs__item" :class="{ 'is-active': tab === 'list' }" @click="tab = 'list'">列表</view>
       <view class="tabs__item" :class="{ 'is-active': tab === 'category' }" @click="tab = 'category'">分类</view>
     </view>
 
-    <!-- 选项卡内容区：分类 tab 内容暂不开发 -->
     <view class="tab-panel">
+      <!-- 列表 -->
       <template v-if="tab === 'list'">
         <view v-if="listLoading" class="panel-tip">
           <text class="wool-muted">加载中…</text>
@@ -42,7 +42,6 @@
 
         <template v-else-if="groups.length">
           <template v-for="m in groups" :key="m.key">
-            <!-- 按年：月份层级 -->
             <view v-if="pickedType === 'year'" class="loot-month">{{ m.label }}</view>
 
             <view v-for="d in m.days" :key="d.key" class="loot-day">
@@ -51,7 +50,6 @@
               </view>
 
               <view v-for="it in d.items" :key="it.id" class="loot-item">
-                <!-- 左侧：用户上传图片，正方形、低饱和背景、等比缩放不拉伸 -->
                 <view class="loot-item__thumb" :style="{ backgroundColor: it.thumbColor }">
                   <image v-if="it.photo" class="loot-item__img" :src="it.photo" mode="aspectFit" />
                   <uni-icons v-else type="gift" size="30" color="#c8ccd2" />
@@ -66,7 +64,6 @@
                   </view>
                 </view>
 
-                <!-- 右侧：实付价格（好价） -->
                 <view class="loot-item__pay">
                   <text class="loot-item__pay-label">实付</text>
                   <text class="loot-item__pay-num">¥{{ fmt(it.goodPrice) }}</text>
@@ -85,7 +82,7 @@
         </view>
       </template>
 
-      <!-- 分类：一个饼图 + 分类列表 -->
+      <!-- 分类 -->
       <template v-else>
         <template v-if="categoryBreakdown.length">
           <view class="stat-card">
@@ -110,10 +107,9 @@
       </template>
     </view>
 
-    <!-- 遮罩 -->
+    <!-- 时间选择遮罩和弹窗 -->
     <view class="mask" :class="{ 'is-show': sheetVisible }" @click="closeSheet" @touchmove.stop.prevent></view>
 
-    <!-- 时间选择弹窗（底部弹出） -->
     <view class="sheet" :class="{ 'is-show': sheetVisible }">
       <view class="sheet__head">
         <text class="sheet__title">选择时间</text>
@@ -122,13 +118,11 @@
         </view>
       </view>
 
-      <!-- 按年 / 按月 切换 -->
       <view class="seg">
         <view class="seg__item" :class="{ 'is-active': mode === 'month' }" @click="mode = 'month'">按月</view>
         <view class="seg__item" :class="{ 'is-active': mode === 'year' }" @click="mode = 'year'">按年</view>
       </view>
 
-      <!-- 按月：先选年（横向）再选月 -->
       <template v-if="mode === 'month'">
         <scroll-view class="year-row" scroll-x :show-scrollbar="false">
           <view class="year-row__inner">
@@ -153,7 +147,6 @@
         </view>
       </template>
 
-      <!-- 按年：只选年 -->
       <view v-else class="year-grid">
         <view
           v-for="y in years"
@@ -179,10 +172,10 @@ import { callFunction } from '@/utils/cloud'
 
 const WEEK = ['日', '一', '二', '三', '四', '五', '六']
 
-// 图片占位方块的低饱和背景色（按名称稳定取色）
+// 图片占位底色
 const THUMB_COLORS = ['#f5efe8', '#eef2f4', '#eef3ea', '#f4ecef', '#eceaf4', '#f3f1e8']
 
-// 饼图低饱和配色（风格更高级）
+// 饼图配色
 const PIE_COLORS = ['#e3a87c', '#a9bfa8', '#9fb3c8', '#c6b4d6', '#d8c9a3', '#c9a7a7', '#93a7b5', '#b7c1a2']
 
 const instance = getCurrentInstance()
@@ -191,32 +184,32 @@ const now = new Date()
 const curYear = now.getFullYear()
 const curMonth = now.getMonth() + 1
 
-// 年份可选范围：当前年份往前 5 年、往后 1 年
+// 可选年份
 const years = []
 for (let y = curYear - 5; y <= curYear + 1; y++) years.push(y)
 
-// 已确认的展示状态
-const pickedType = ref('month') // 'month' | 'year'
+// 已确认的时间
+const pickedType = ref('month')
 const pickedYear = ref(curYear)
 const pickedMonth = ref(curMonth)
 
-// 弹窗内的草稿状态（确认后才回显到左上角）
+// 弹窗临时选择
 const mode = ref('month')
 const draftYear = ref(curYear)
 const draftMonth = ref(curMonth)
 
 const sheetVisible = ref(false)
 
-// 列表 / 分类 选项卡（内容暂留空白）
+// 列表还是分类
 const tab = ref('list')
 
-// 战利品统计（来自数据库的用户真实数据）
+// 统计数字
 const periodCount = ref(0)
 const periodSaved = ref(0)
 const totalCount = ref(0)
 const totalSaved = ref(0)
 
-// 战利品列表数据
+// 列表数据
 const records = ref([])
 const listLoading = ref(false)
 
@@ -224,7 +217,7 @@ const timeLabel = computed(() =>
   pickedType.value === 'year' ? `${pickedYear.value}年` : `${pickedYear.value}年${pickedMonth.value}月`
 )
 
-// 最醒目的第一行前缀：本月 / 本年 / 具体年月
+// 第一行的前缀
 const periodLabel = computed(() => {
   const d = new Date()
   const isCurYear = pickedYear.value === d.getFullYear()
@@ -235,14 +228,14 @@ const periodLabel = computed(() => {
   return isCurMonth ? '本月' : `${pickedYear.value}年${pickedMonth.value}月`
 })
 
-// 金额格式化：千分位 + 两位小数
+// 格式化金额
 function fmt(n) {
   const v = Number(n) || 0
   const [int, dec] = v.toFixed(2).split('.')
   return int.replace(/\B(?=(\d{3})+(?!\d))/g, ',') + '.' + dec
 }
 
-// 当前选中时间段的毫秒区间 [start, end)
+// 时间范围处理
 function rangeMs() {
   if (pickedType.value === 'year') {
     return [new Date(pickedYear.value, 0, 1).getTime(), new Date(pickedYear.value + 1, 0, 1).getTime()]
@@ -253,7 +246,7 @@ function rangeMs() {
   ]
 }
 
-// 读取统计：时间段由前端按本地时区算好，传给云函数统计
+// 拉统计数据
 async function loadStats() {
   const [startMs, endMs] = rangeMs()
   try {
@@ -267,7 +260,7 @@ async function loadStats() {
   }
 }
 
-// 读取当前时间段的战利品记录（倒序）
+// 拉战利品列表
 async function loadList() {
   listLoading.value = true
   const [startMs, endMs] = rangeMs()
@@ -282,12 +275,11 @@ async function loadList() {
   }
 }
 
-// 时间左补零
 function pad2(n) {
   return n < 10 ? `0${n}` : `${n}`
 }
 
-// 按名称稳定取一个低饱和占位色
+// 标题生成底色
 function thumbColor(seed) {
   const s = String(seed || '')
   let h = 0
@@ -295,7 +287,7 @@ function thumbColor(seed) {
   return THUMB_COLORS[h % THUMB_COLORS.length]
 }
 
-// 战利品分组：月 -> 天 -> 记录（保持倒序，最新在最上）
+// 按月按天分组
 const groups = computed(() => {
   const months = []
   const monthIndex = {}
@@ -351,13 +343,13 @@ const groups = computed(() => {
   return months
 })
 
-// 刷新总览与列表
+// 重新拉一遍数据
 function refresh() {
   loadStats()
   loadList()
 }
 
-// 按二级分类统计（一次记录算一件），从多到少排序
+// 分类统计排序
 const categoryBreakdown = computed(() => {
   const map = {}
   for (const r of records.value) {
@@ -379,10 +371,10 @@ const categoryBreakdown = computed(() => {
   }))
 })
 
-// 分类总件数
+// 分类一共多少件
 const categoryTotal = computed(() => categoryBreakdown.value.reduce((s, d) => s + d.value, 0))
 
-// 读取 canvas 2d 节点，按 dpr 传给 uCharts 绘制（仅微信小程序）
+// 画布交给图表
 function createChart(selector, build) {
   // #ifdef MP-WEIXIN
   if (!instance) return
@@ -416,7 +408,7 @@ function createChart(selector, build) {
   // #endif
 }
 
-// 分类一览：环形图，中心显示总件数
+// 画分类环形图
 function renderCategoryPie() {
   const total = categoryTotal.value
   createChart('#categoryChart', () => ({
@@ -428,7 +420,7 @@ function renderCategoryPie() {
           return {
             name: s.name,
             value: s.value,
-            // 仅面积大于 20% 的块标注文字，避免文字拥挤；折线连接文字与对应块
+            // 面积太小的不标注
             labelShow: ratio > 0.2,
             labelText: `${s.name} ${s.percentText}`,
             textColor: '#1f2329'
@@ -457,7 +449,7 @@ function renderCategoryPie() {
   }))
 }
 
-// 切到分类、或数据变化时重绘图表
+// 监听改变重新绘制
 watch([tab, categoryBreakdown], () => {
   if (tab.value !== 'category') return
   nextTick(() => {
@@ -465,8 +457,8 @@ watch([tab, categoryBreakdown], () => {
   })
 })
 
+// 显示弹窗
 function openSheet() {
-  // 每次打开弹窗时，草稿与当前展示保持一致
   mode.value = pickedType.value
   draftYear.value = pickedYear.value
   draftMonth.value = pickedMonth.value
@@ -485,7 +477,7 @@ function confirm() {
   refresh()
 }
 
-// 不做存储：每次进入页面都默认显示当前自然月，并回到「列表」tab
+// 初始化数据
 onShow(() => {
   tab.value = 'list'
   pickedType.value = 'month'
@@ -502,7 +494,6 @@ onShow(() => {
   align-items: center;
 }
 
-/* 左上角时间选择 */
 .time-picker {
   display: flex;
   align-items: center;
@@ -519,7 +510,6 @@ onShow(() => {
   color: $wool-text;
 }
 
-/* 收获战利品总览 */
 .overview {
   margin-top: $wool-gap;
 }
@@ -540,7 +530,6 @@ onShow(() => {
   color: $wool-text-secondary;
 }
 
-/* 数字：加大加粗、主色，突出醒目 */
 .overview__num {
   margin: 0 6rpx;
   font-size: 44rpx;
@@ -559,7 +548,6 @@ onShow(() => {
   color: $wool-income;
 }
 
-/* 列表 / 分类 选项卡（带背景的分段控件） */
 .tabs {
   display: flex;
   margin-top: $wool-gap;
@@ -587,7 +575,6 @@ onShow(() => {
   }
 }
 
-/* 选项卡内容区（分类 tab 暂留白） */
 .tab-panel {
   min-height: 400rpx;
 }
@@ -597,7 +584,6 @@ onShow(() => {
   text-align: center;
 }
 
-/* 战利品列表：按年时的月份层级 */
 .loot-month {
   margin: $wool-gap 0 4rpx;
   font-size: 30rpx;
@@ -605,7 +591,6 @@ onShow(() => {
   color: $wool-text;
 }
 
-/* 战利品列表：天区块 */
 .loot-day {
   margin-top: $wool-gap;
   padding: 0 $wool-gap;
@@ -624,7 +609,6 @@ onShow(() => {
   color: $wool-text-secondary;
 }
 
-/* 单条战利品 */
 .loot-item {
   display: flex;
   align-items: center;
@@ -635,7 +619,6 @@ onShow(() => {
   }
 }
 
-/* 左侧：正方形图片容器，低饱和背景，图片等比居中不拉伸 */
 .loot-item__thumb {
   display: flex;
   align-items: center;
@@ -684,14 +667,12 @@ onShow(() => {
   flex-shrink: 0;
 }
 
-/* 左侧：大约节省（绿色） */
 .loot-item__saved {
   margin-left: 16rpx;
   color: $wool-income;
   flex-shrink: 0;
 }
 
-/* 右侧：实付价格 */
 .loot-item__pay {
   display: flex;
   flex-direction: column;
@@ -712,13 +693,11 @@ onShow(() => {
   color: $wool-text;
 }
 
-/* 到底提示 */
 .loot-end {
   padding: 40rpx 0 24rpx;
   text-align: center;
 }
 
-/* 统计卡片 */
 .stat-card {
   margin-top: $wool-gap;
   padding: $wool-gap;
@@ -734,7 +713,6 @@ onShow(() => {
   color: $wool-text;
 }
 
-/* 分类一览环形图 */
 .pie-wrap {
   display: flex;
   flex-direction: column;
@@ -747,7 +725,6 @@ onShow(() => {
   height: 460rpx;
 }
 
-/* 分类列表 */
 .cat-list {
   width: 100%;
   margin-top: 24rpx;
@@ -793,7 +770,6 @@ onShow(() => {
   flex-shrink: 0;
 }
 
-/* 遮罩 */
 .mask {
   position: fixed;
   top: 0;
@@ -812,7 +788,6 @@ onShow(() => {
   }
 }
 
-/* 底部弹层 */
 .sheet {
   position: fixed;
   left: 0;
@@ -858,7 +833,6 @@ onShow(() => {
   margin-top: 48rpx;
 }
 
-/* 按年 / 按月 分段控件 */
 .seg {
   display: flex;
   margin-top: 32rpx;
@@ -885,7 +859,6 @@ onShow(() => {
   }
 }
 
-/* 年份横向选择 */
 .year-row {
   margin-top: 36rpx;
   white-space: nowrap;
@@ -911,7 +884,6 @@ onShow(() => {
   }
 }
 
-/* 月份网格 */
 .month-grid {
   display: flex;
   flex-wrap: wrap;
@@ -947,7 +919,6 @@ onShow(() => {
   }
 }
 
-/* 年份网格（按年模式） */
 .year-grid {
   display: flex;
   flex-wrap: wrap;

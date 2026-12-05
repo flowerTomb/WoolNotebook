@@ -27,7 +27,7 @@ export async function login() {
   return state.openid
 }
 
-/** 用户 store（组合式用法） */
+/** 用户 store */
 export function useUser() {
   return { state, login }
 }

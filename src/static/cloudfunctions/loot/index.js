@@ -60,7 +60,7 @@ async function addRecord(openid, event) {
   const title = String(event.title || '').trim()
   if (!title) throw new Error('请填写战利品名称')
 
-  // 好价必填，但允许为 0 元
+  // 必填判断，注意，额外判断，允许填入0
   const goodPrice = Number(event.goodPrice)
   if (!Number.isFinite(goodPrice) || goodPrice < 0) throw new Error('好价必须为不小于 0 的数字')
 
@@ -131,7 +131,7 @@ async function summaryRange(openid, startMs, endMs) {
   return { count: cntRes.total || 0, saved }
 }
 
-/** 查询某用户指定时间段的战利品记录，按创建时间倒序（最新在最前） */
+/** 查询某用户指定时间段的战利品记录，按创建时间倒序 */
 async function listRecords(openid, event) {
   const where = { _openid: openid }
   if (typeof event.startMs === 'number' && typeof event.endMs === 'number') {

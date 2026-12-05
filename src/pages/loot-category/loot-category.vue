@@ -114,7 +114,7 @@ const newName = ref('')
 const saving = ref(false)
 
 const parentNames = computed(() => categories.value.map((c) => c.name))
-// picker 的 value 需为合法下标（未选时给 0，仅用于内部，不影响提示文案）
+// picker 的 value 需为合法下标（未选时给 0）
 const pickerValue = computed(() => (parentIndex.value < 0 ? 0 : parentIndex.value))
 const canSubmit = computed(() => {
   if (!newName.value.trim()) return false
@@ -122,7 +122,7 @@ const canSubmit = computed(() => {
   return true
 })
 
-/** 取名称首字，作为一级分类的图标内容 */
+// 取名称首字，作为一级分类的图标内容
 function firstChar(name) {
   return (name || '').trim().charAt(0)
 }
@@ -137,7 +137,7 @@ async function load() {
   }
 }
 
-// 将当前分类覆盖保存到云端，返回是否成功
+// 将当前分类覆盖保存到云端
 async function persist() {
   if (!cloudEnabled) return true
   try {
@@ -169,7 +169,7 @@ function onNameInput(e) {
   newName.value = String((e && e.detail && e.detail.value) || '')
 }
 
-// 确定添加：按层级写入列表并同步云端
+// 确认提交操作，按层级写入列表并同步云端
 async function submit() {
   if (saving.value) return
   const name = newName.value.trim().slice(0, 12)

@@ -1,6 +1,6 @@
 <template>
   <view class="wool-page mine">
-    <!-- 用户信息模块：头像 / 昵称 / 称号，半透明背景 -->
+    <!-- 用户信息模块 -->
     <view class="profile">
       <view class="profile__avatar" :style="avatar ? '' : `background-color: ${avatarColor}`" @click="handleEditAvatar">
         <image v-if="avatar" class="profile__avatar-img" :src="avatar" mode="aspectFill" />
@@ -39,7 +39,7 @@
         <uni-icons type="right" size="15" color="#c0c4cc" />
       </view>
     </view>
-
+    <!-- 这里随便写一句 -->
     <text class="mine__footer">羊毛小本 · 记录每一笔小确幸</text>
   </view>
 </template>
@@ -60,10 +60,10 @@ const { state: userState, login } = useUser()
 const cloudEnabled = isCloudSupported()
 
 const nickname = ref('')
-const avatar = ref('') // 云端头像地址；为空时展示随机 emoji 头像
+const avatar = ref('') // 云端读取头像地址；为空时展示随机 emoji 头像
 const loading = ref(false)
 
-// 计算字符串的 hash 值，按 openid 稳定生成
+// 计算字符串的 hash 值，根据openid 稳定生成
 function hash(str) {
   let h = 0
   for (let i = 0; i < str.length; i++) h = (h * 31 + str.charCodeAt(i)) >>> 0
@@ -118,18 +118,16 @@ async function loadProfile() {
   if (loading.value) return
   loading.value = true
   try {
-    // 1. 本地缓存优先渲染
     const local = loadLocal()
     if (local) {
       if (local.nickname) nickname.value = local.nickname
       avatar.value = local.avatar || ''
     }
-    // 2. 无昵称时随机生成一个
     if (!nickname.value) {
       nickname.value = randomNickname()
       saveLocal()
     }
-    // 3. 云端拉取（仅微信小程序端）
+    // 云端拉取
     if (!cloudEnabled) return
     if (!userState.openid) await login()
     if (!userState.openid) return
@@ -237,7 +235,7 @@ onShow(() => {
   background: linear-gradient(180deg, $wool-primary-light 0%, $wool-bg 42%);
 }
 
-/* 用户信息模块：半透明背景（修改下面的 rgba 透明度 / 渐变色即可调整样式） */
+/* 用户信息模块：半透明背景 */
 .profile {
   position: relative;
   display: flex;

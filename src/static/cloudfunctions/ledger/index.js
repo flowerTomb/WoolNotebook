@@ -94,7 +94,7 @@ async function sumRange(openid, startMs, endMs) {
   return list.length ? Number(list[0].total) || 0 : 0
 }
 
-/** 查询某用户指定时间段的账单记录，按创建时间倒序（最新在最前） */
+/** 查询某用户指定时间段的账单记录，按创建时间倒序 */
 async function listRecords(openid, event) {
   const where = { _openid: openid }
   if (typeof event.startMs === 'number' && typeof event.endMs === 'number') {

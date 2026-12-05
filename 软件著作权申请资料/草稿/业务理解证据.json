@@ -1,0 +1,72 @@
+{
+  "software_name": "羊毛小本",
+  "project_root": "/Users/gege/Documents/Trae-CN/default/WoolNotebook",
+  "instruction": "本文件只收集证据，不决定行业、功能或手册结构。请由模型阅读这些证据以及必要的项目源码后，另行编写业务理解模型稿。",
+  "documents": [],
+  "code_evidence": {
+    "project_name": "WoolNotebook",
+    "software_name_candidate": "wool notebook",
+    "frameworks": [
+      "UniApp",
+      "Vite",
+      "Vue"
+    ],
+    "language": "JavaScript",
+    "routes": [
+      "/"
+    ],
+    "feature_name_candidates": [
+      "loot category loot category",
+      "ledger ledger",
+      "contact contact",
+      "source source",
+      "loot loot",
+      "feedback feedback",
+      "mine mine"
+    ],
+    "entry_files": [
+      "src/App.vue",
+      "src/main.js"
+    ],
+    "page_files": [
+      "src/pages/loot-category/loot-category.vue",
+      "src/pages/ledger/ledger.vue",
+      "src/pages/contact/contact.vue",
+      "src/pages/source/source.vue",
+      "src/pages/loot/loot.vue",
+      "src/pages/feedback/feedback.vue",
+      "src/pages/mine/mine.vue",
+      "src/pages/index/index.vue"
+    ],
+    "component_files": [],
+    "api_files": [],
+    "run_command_candidates": [],
+    "package": {
+      "name": "wool-notebook",
+      "path": "package.json",
+      "version": "1.0.0",
+      "scripts": {
+        "dev:mp-weixin": "uni -p mp-weixin",
+        "build:mp-weixin": "uni build -p mp-weixin",
+        "dev:h5": "uni",
+        "build:h5": "uni build"
+      },
+      "dependency_names": [
+        "@dcloudio/types",
+        "@dcloudio/uni-app",
+        "@dcloudio/uni-cli-shared",
+        "@dcloudio/uni-components",
+        "@dcloudio/uni-h5",
+        "@dcloudio/uni-mp-weixin",
+        "@dcloudio/uni-stacktracey",
+        "@dcloudio/uni-ui",
+        "@dcloudio/vite-plugin-uni",
+        "@qiun/ucharts",
+        "sass",
+        "vite",
+        "vue"
+      ]
+    }
+  },
+  "external_research_notes": ""
+}

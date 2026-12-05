@@ -1,0 +1,82 @@
+Date : 2026-12-05 23:09:35
+Directory : /Users/gege/Documents/Trae-CN/default/WoolNotebook/src
+Total : 33 files,  5036 codes, 255 comments, 759 blanks, all 6050 lines
+
+Languages
++------------+------------+------------+------------+------------+------------+
+| language   | files      | code       | comment    | blank      | total      |
++------------+------------+------------+------------+------------+------------+
+| vue        |          9 |      4,159 |         40 |        612 |      4,811 |
+| JavaScript |         13 |        575 |        198 |        115 |        888 |
+| JSON       |          9 |        212 |          0 |          9 |        221 |
+| SCSS       |          2 |         90 |         17 |         23 |        130 |
++------------+------------+------------+------------+------------+------------+
+
+Directories
++----------------------------------------------------------------------------------------------------+------------+------------+------------+------------+------------+
+| path                                                                                               | files      | code       | comment    | blank      | total      |
++----------------------------------------------------------------------------------------------------+------------+------------+------------+------------+------------+
+| .                                                                                                  |         33 |      5,036 |        255 |        759 |      6,050 |
+| . (Files)                                                                                          |          5 |        189 |         10 |         14 |        213 |
+| pages                                                                                              |          8 |      4,142 |         40 |        609 |      4,791 |
+| pages/contact                                                                                      |          1 |         42 |          0 |          8 |         50 |
+| pages/feedback                                                                                     |          1 |        150 |          1 |         24 |        175 |
+| pages/index                                                                                        |          1 |      1,412 |         13 |        189 |      1,614 |
+| pages/ledger                                                                                       |          1 |        828 |         12 |        142 |        982 |
+| pages/loot                                                                                         |          1 |        813 |          6 |        125 |        944 |
+| pages/loot-category                                                                                |          1 |        420 |          5 |         60 |        485 |
+| pages/mine                                                                                         |          1 |        302 |          3 |         37 |        342 |
+| pages/source                                                                                       |          1 |        175 |          0 |         24 |        199 |
+| static                                                                                             |         14 |        463 |        120 |         90 |        673 |
+| static/cloudfunctions                                                                              |         14 |        463 |        120 |         90 |        673 |
+| static/cloudfunctions/feedback                                                                     |          2 |         40 |          8 |         10 |         58 |
+| static/cloudfunctions/ledger                                                                       |          2 |         79 |         27 |         17 |        123 |
+| static/cloudfunctions/login                                                                        |          2 |         39 |          6 |          7 |         52 |
+| static/cloudfunctions/loot                                                                         |          2 |        140 |         39 |         21 |        200 |
+| static/cloudfunctions/source                                                                       |          2 |         52 |          9 |          9 |         70 |
+| static/cloudfunctions/todo                                                                         |          2 |         65 |         23 |         18 |        106 |
+| static/cloudfunctions/user                                                                         |          2 |         48 |          8 |          8 |         64 |
+| store                                                                                              |          1 |         24 |          6 |          4 |         34 |
+| styles                                                                                             |          1 |         73 |          7 |         16 |         96 |
+| utils                                                                                              |          4 |        145 |         72 |         26 |        243 |
++----------------------------------------------------------------------------------------------------+------------+------------+------------+------------+------------+
+
+Files
++----------------------------------------------------------------------------------------------------+------------+------------+------------+------------+------------+
+| filename                                                                                           | language   | code       | comment    | blank      | total      |
++----------------------------------------------------------------------------------------------------+------------+------------+------------+------------+------------+
+| /Users/gege/Documents/Trae-CN/default/WoolNotebook/src/App.vue                                     | vue        |         17 |          0 |          3 |         20 |
+| /Users/gege/Documents/Trae-CN/default/WoolNotebook/src/main.js                                     | JavaScript |          6 |          0 |          2 |          8 |
+| /Users/gege/Documents/Trae-CN/default/WoolNotebook/src/manifest.json                               | JSON       |         51 |          0 |          1 |         52 |
+| /Users/gege/Documents/Trae-CN/default/WoolNotebook/src/pages.json                                  | JSON       |         98 |          0 |          1 |         99 |
+| /Users/gege/Documents/Trae-CN/default/WoolNotebook/src/pages/contact/contact.vue                   | vue        |         42 |          0 |          8 |         50 |
+| /Users/gege/Documents/Trae-CN/default/WoolNotebook/src/pages/feedback/feedback.vue                 | vue        |        150 |          1 |         24 |        175 |
+| /Users/gege/Documents/Trae-CN/default/WoolNotebook/src/pages/index/index.vue                       | vue        |      1,412 |         13 |        189 |      1,614 |
+| /Users/gege/Documents/Trae-CN/default/WoolNotebook/src/pages/ledger/ledger.vue                     | vue        |        828 |         12 |        142 |        982 |
+| /Users/gege/Documents/Trae-CN/default/WoolNotebook/src/pages/loot-category/loot-category.vue       | vue        |        420 |          5 |         60 |        485 |
+| /Users/gege/Documents/Trae-CN/default/WoolNotebook/src/pages/loot/loot.vue                         | vue        |        813 |          6 |        125 |        944 |
+| /Users/gege/Documents/Trae-CN/default/WoolNotebook/src/pages/mine/mine.vue                         | vue        |        302 |          3 |         37 |        342 |
+| /Users/gege/Documents/Trae-CN/default/WoolNotebook/src/pages/source/source.vue                     | vue        |        175 |          0 |         24 |        199 |
+| /Users/gege/Documents/Trae-CN/default/WoolNotebook/src/static/cloudfunctions/feedback/index.js     | JavaScript |         31 |          8 |          9 |         48 |
+| /Users/gege/Documents/Trae-CN/default/WoolNotebook/src/static/cloudfunctions/feedback/package.json | JSON       |          9 |          0 |          1 |         10 |
+| /Users/gege/Documents/Trae-CN/default/WoolNotebook/src/static/cloudfunctions/ledger/index.js       | JavaScript |         70 |         27 |         16 |        113 |
+| /Users/gege/Documents/Trae-CN/default/WoolNotebook/src/static/cloudfunctions/ledger/package.json   | JSON       |          9 |          0 |          1 |         10 |
+| /Users/gege/Documents/Trae-CN/default/WoolNotebook/src/static/cloudfunctions/login/index.js        | JavaScript |         30 |          6 |          6 |         42 |
+| /Users/gege/Documents/Trae-CN/default/WoolNotebook/src/static/cloudfunctions/login/package.json    | JSON       |          9 |          0 |          1 |         10 |
+| /Users/gege/Documents/Trae-CN/default/WoolNotebook/src/static/cloudfunctions/loot/index.js         | JavaScript |        131 |         39 |         20 |        190 |
+| /Users/gege/Documents/Trae-CN/default/WoolNotebook/src/static/cloudfunctions/loot/package.json     | JSON       |          9 |          0 |          1 |         10 |
+| /Users/gege/Documents/Trae-CN/default/WoolNotebook/src/static/cloudfunctions/source/index.js       | JavaScript |         43 |          9 |          8 |         60 |
+| /Users/gege/Documents/Trae-CN/default/WoolNotebook/src/static/cloudfunctions/source/package.json   | JSON       |          9 |          0 |          1 |         10 |
+| /Users/gege/Documents/Trae-CN/default/WoolNotebook/src/static/cloudfunctions/todo/index.js         | JavaScript |         56 |         23 |         17 |         96 |
+| /Users/gege/Documents/Trae-CN/default/WoolNotebook/src/static/cloudfunctions/todo/package.json     | JSON       |          9 |          0 |          1 |         10 |
+| /Users/gege/Documents/Trae-CN/default/WoolNotebook/src/static/cloudfunctions/user/index.js         | JavaScript |         39 |          8 |          7 |         54 |
+| /Users/gege/Documents/Trae-CN/default/WoolNotebook/src/static/cloudfunctions/user/package.json     | JSON       |          9 |          0 |          1 |         10 |
+| /Users/gege/Documents/Trae-CN/default/WoolNotebook/src/store/user.js                               | JavaScript |         24 |          6 |          4 |         34 |
+| /Users/gege/Documents/Trae-CN/default/WoolNotebook/src/styles/common.scss                          | SCSS       |         73 |          7 |         16 |         96 |
+| /Users/gege/Documents/Trae-CN/default/WoolNotebook/src/uni.scss                                    | SCSS       |         17 |         10 |          7 |         34 |
+| /Users/gege/Documents/Trae-CN/default/WoolNotebook/src/utils/cloud.js                              | JavaScript |         49 |         35 |          7 |         91 |
+| /Users/gege/Documents/Trae-CN/default/WoolNotebook/src/utils/format.js                             | JavaScript |         33 |          8 |          8 |         49 |
+| /Users/gege/Documents/Trae-CN/default/WoolNotebook/src/utils/incomeSources.js                      | JavaScript |         33 |         15 |          6 |         54 |
+| /Users/gege/Documents/Trae-CN/default/WoolNotebook/src/utils/lootCategories.js                     | JavaScript |         30 |         14 |          5 |         49 |
+| Total                                                                                              |            |      5,036 |        255 |        759 |      6,050 |
++----------------------------------------------------------------------------------------------------+------------+------------+------------+------------+------------+

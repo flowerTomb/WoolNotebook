@@ -1,0 +1,112 @@
+{
+  "project_root": "/Users/gege/Documents/Trae-CN/default/WoolNotebook",
+  "project_name": "WoolNotebook",
+  "software_name_candidate": "wool notebook",
+  "package": {
+    "name": "wool-notebook",
+    "path": "package.json",
+    "version": "1.0.0",
+    "scripts": {
+      "dev:mp-weixin": "uni -p mp-weixin",
+      "build:mp-weixin": "uni build -p mp-weixin",
+      "dev:h5": "uni",
+      "build:h5": "uni build"
+    },
+    "dependency_names": [
+      "@dcloudio/types",
+      "@dcloudio/uni-app",
+      "@dcloudio/uni-cli-shared",
+      "@dcloudio/uni-components",
+      "@dcloudio/uni-h5",
+      "@dcloudio/uni-mp-weixin",
+      "@dcloudio/uni-stacktracey",
+      "@dcloudio/uni-ui",
+      "@dcloudio/vite-plugin-uni",
+      "@qiun/ucharts",
+      "sass",
+      "vite",
+      "vue"
+    ]
+  },
+  "frameworks": [
+    "UniApp",
+    "Vite",
+    "Vue"
+  ],
+  "language": "JavaScript",
+  "source": {
+    "file_count": 26,
+    "line_count": 5927,
+    "total_file_count": 26,
+    "total_line_count": 5927,
+    "extension_counts": {
+      ".html": 1,
+      ".js": 13,
+      ".json": 1,
+      ".scss": 2,
+      ".vue": 9
+    },
+    "category_counts": {
+      "entry": 2,
+      "page": 8,
+      "source": 9,
+      "state": 1,
+      "style": 2,
+      "utility": 4
+    },
+    "categorized_files": {
+      "entry": [
+        "src/App.vue",
+        "src/main.js"
+      ],
+      "page": [
+        "src/pages/loot-category/loot-category.vue",
+        "src/pages/ledger/ledger.vue",
+        "src/pages/contact/contact.vue",
+        "src/pages/source/source.vue",
+        "src/pages/loot/loot.vue",
+        "src/pages/feedback/feedback.vue",
+        "src/pages/mine/mine.vue",
+        "src/pages/index/index.vue"
+      ],
+      "state": [
+        "src/store/user.js"
+      ],
+      "utility": [
+        "src/utils/lootCategories.js",
+        "src/utils/format.js",
+        "src/utils/incomeSources.js",
+        "src/utils/cloud.js"
+      ],
+      "style": [
+        "src/uni.scss",
+        "src/styles/common.scss"
+      ],
+      "source": [
+        "index.html",
+        "src/pages.json",
+        "src/static/cloudfunctions/ledger/index.js",
+        "src/static/cloudfunctions/source/index.js",
+        "src/static/cloudfunctions/user/index.js",
+        "src/static/cloudfunctions/loot/index.js",
+        "src/static/cloudfunctions/feedback/index.js",
+        "src/static/cloudfunctions/todo/index.js",
+        "src/static/cloudfunctions/login/index.js"
+      ]
+    }
+  },
+  "routes": [
+    "/"
+  ],
+  "readme_excerpt": "",
+  "run_command_candidates": [],
+  "feature_candidates": [
+    "loot category loot category",
+    "ledger ledger",
+    "contact contact",
+    "source source",
+    "loot loot",
+    "feedback feedback",
+    "mine mine"
+  ]
+}

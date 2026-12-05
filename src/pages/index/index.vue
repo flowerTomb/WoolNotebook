@@ -1,8 +1,62 @@
 <template>
   <view class="wool-page index">
-    <view class="wool-card">
-      <text class="wool-title">首页</text>
-      <text class="wool-muted index__desc">账本数据模型已清理，等待按羊毛小本的新数据模型重建。</text>
+    <!-- 首页主内容：占据约 3/4 屏 -->
+    <view class="index__main">
+      <!-- 每日一句：滚动展示，每天轮换 -->
+      <view class="quote">
+        <text class="quote__tag">每日一句</text>
+        <view class="quote__viewport">
+          <text class="quote__text">{{ dailyQuote }}</text>
+        </view>
+      </view>
+
+      <!-- 累计收益 -->
+      <view class="panel wool-card">
+        <text class="panel__label">累计收益</text>
+        <view class="panel__main">
+          <text class="panel__symbol panel__symbol--income">¥</text>
+          <text class="panel__num panel__num--income">{{ fmt(totalIncome) }}</text>
+        </view>
+        <view class="panel__sub">
+          <view class="panel__sub-item">
+            <text class="panel__sub-label">今日收益</text>
+            <text class="panel__sub-num">¥{{ fmt(todayIncome) }}</text>
+          </view>
+          <view class="panel__sub-item">
+            <text class="panel__sub-label">本月收益</text>
+            <text class="panel__sub-num">¥{{ fmt(monthIncome) }}</text>
+          </view>
+        </view>
+      </view>
+
+      <!-- 累计战利品 -->
+      <view class="panel wool-card">
+        <text class="panel__label">累计战利品</text>
+        <view class="panel__main">
+          <text class="panel__num panel__num--loot">{{ totalCount }}</text>
+          <text class="panel__unit">件</text>
+        </view>
+        <view class="panel__sub">
+          <view class="panel__sub-item">
+            <text class="panel__sub-label">累计约省</text>
+            <text class="panel__sub-num">¥{{ fmt(totalSaved) }}</text>
+          </view>
+          <view class="panel__sub-item">
+            <text class="panel__sub-label">本月收获</text>
+            <text class="panel__sub-num">{{ monthCount }} 件</text>
+          </view>
+        </view>
+      </view>
+
+      <!-- 快捷入口：四个小图标（跳转暂未接入） -->
+      <view class="quick-grid">
+        <view v-for="q in quickEntries" :key="q.key" class="quick-item">
+          <view class="quick-item__icon" :style="{ backgroundColor: q.bg }">
+            <uni-icons :type="q.icon" size="24" :color="q.color" />
+          </view>
+          <text class="quick-item__label">{{ q.label }}</text>
+        </view>
+      </view>
     </view>
 
     <!-- 悬浮按钮组：记战利品 / 记账，固定在屏幕右下角 -->
@@ -205,6 +259,61 @@ import { onShow } from '@dcloudio/uni-app'
 import { callFunction, uploadFile } from '@/utils/cloud'
 import { fetchIncomeSources, firstChar, textColor } from '@/utils/incomeSources'
 import { fetchLootCategories } from '@/utils/lootCategories'
+
+// 每日一句：30 句，按天轮换
+const QUOTES = [
+  '越努力，越幸运。',
+  '今天多省一点，明天多赚一点。',
+  '每一分钱都值得被认真对待。',
+  '不积跬步，无以至千里。',
+  '省下的，就是赚到的。',
+  '慢慢来，比较快。',
+  '坚持记账的人，运气都不会太差。',
+  '你今天的克制，是明天的底气。',
+  '精打细算，也是一种本事。',
+  '每一笔记录，都是向目标靠近。',
+  '别怕慢，就怕站。',
+  '想省的钱，终究会省下来。',
+  '把小事做好，大事自然成。',
+  '自律给你自由。',
+  '一天一省，日积月累。',
+  '会花钱，也会省钱，才是真本事。',
+  '你想要的，都在你坚持的路上。',
+  '认真生活的人，从不会被辜负。',
+  '积少成多，聚沙成塔。',
+  '今天的努力，是明天的惊喜。',
+  '省钱不是抠门，是对生活的掌控。',
+  '只要方向对了，就不怕路远。',
+  '每天进步一点点。',
+  '你省下的每一分，都是未来的选择权。',
+  '让每一笔支出，都物有所值。',
+  '坚持做对的事，时间会给你答案。',
+  '笨鸟先飞，勤能补拙。',
+  '少一点冲动，多一点从容。',
+  '量入为出，方能从容自在。',
+  '好好记账，好好生活。'
+]
+
+// 快捷入口（跳转暂未接入）
+const quickEntries = [
+  { key: 'ledger', label: '账本', icon: 'wallet', bg: '#fff1e6', color: '#ff8a3d' },
+  { key: 'loot', label: '战利品', icon: 'gift', bg: '#e8f7f1', color: '#23b585' },
+  { key: 'source', label: '收益来源', icon: 'compose', bg: '#eef2fb', color: '#5b8def' },
+  { key: 'feedback', label: '意见反馈', icon: 'chat', bg: '#f4eefb', color: '#9a6ee0' }
+]
+
+const dailyQuote = computed(() => {
+  const days = Math.floor(Date.now() / 86400000)
+  return QUOTES[((days % QUOTES.length) + QUOTES.length) % QUOTES.length]
+})
+
+// 首页累计统计
+const totalIncome = ref(0)
+const todayIncome = ref(0)
+const monthIncome = ref(0)
+const totalCount = ref(0)
+const totalSaved = ref(0)
+const monthCount = ref(0)
 
 const sources = ref([])
 const sheetVisible = ref(false)
@@ -491,16 +600,209 @@ async function saveLoot() {
   }
 }
 
+// 金额格式化：千分位 + 两位小数
+function fmt(n) {
+  const v = Number(n) || 0
+  const [int, dec] = v.toFixed(2).split('.')
+  return int.replace(/\B(?=(\d{3})+(?!\d))/g, ',') + '.' + dec
+}
+
+// 读取首页累计统计（收益 / 战利品）
+async function loadOverview() {
+  const d = new Date()
+  const monthStartMs = new Date(d.getFullYear(), d.getMonth(), 1).getTime()
+  const monthEndMs = new Date(d.getFullYear(), d.getMonth() + 1, 1).getTime()
+  const todayStartMs = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime()
+  const todayEndMs = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1).getTime()
+
+  try {
+    const res = await callFunction('ledger', { action: 'stats', startMs: monthStartMs, endMs: monthEndMs, todayStartMs, todayEndMs })
+    monthIncome.value = Number(res && res.period) || 0
+    todayIncome.value = Number(res && res.today) || 0
+    totalIncome.value = Number(res && res.total) || 0
+  } catch (e) {
+    console.warn('[index] 读取收益统计失败', e)
+  }
+
+  try {
+    const res = await callFunction('loot', { action: 'stats', startMs: monthStartMs, endMs: monthEndMs })
+    monthCount.value = Number(res && res.period && res.period.count) || 0
+    totalCount.value = Number(res && res.total && res.total.count) || 0
+    totalSaved.value = Number(res && res.total && res.total.saved) || 0
+  } catch (e) {
+    console.warn('[index] 读取战利品统计失败', e)
+  }
+}
+
 onShow(() => {
   loadSources()
+  loadOverview()
 })
 </script>
 
 <style lang="scss" scoped>
-.index__desc {
-  display: block;
+/* 首页主内容：约 3/4 屏 */
+.index__main {
+  display: flex;
+  flex-direction: column;
+  min-height: 75vh;
+}
+
+/* 每日一句（横向滚动跑马灯） */
+.quote {
+  display: flex;
+  align-items: center;
+  height: 84rpx;
+  padding: 0 24rpx;
+  box-sizing: border-box;
+  background-color: $wool-card-bg;
+  border-radius: $wool-radius;
+  box-shadow: 0 4rpx 16rpx rgba(31, 35, 41, 0.04);
+  overflow: hidden;
+}
+
+.quote__tag {
+  flex-shrink: 0;
+  margin-right: 16rpx;
+  padding-right: 16rpx;
+  border-right: 1rpx solid $wool-border;
+  font-size: 22rpx;
+  font-weight: 600;
+  color: $wool-primary;
+}
+
+.quote__viewport {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.quote__text {
+  display: inline-block;
+  padding-left: 100%;
+  white-space: nowrap;
+  font-size: 26rpx;
+  color: $wool-text;
+  animation: quote-loop 16s linear infinite;
+}
+
+@keyframes quote-loop {
+  0% {
+    transform: translateX(0);
+  }
+  100% {
+    transform: translateX(-100%);
+  }
+}
+
+/* 累计统计面板 */
+.panel {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  margin-top: $wool-gap;
+}
+
+.panel__label {
+  font-size: 26rpx;
+  color: $wool-text-secondary;
+}
+
+.panel__main {
+  display: flex;
+  align-items: baseline;
   margin-top: 12rpx;
-  line-height: 1.6;
+}
+
+.panel__symbol {
+  margin-right: 8rpx;
+  font-size: 40rpx;
+  font-weight: 600;
+  color: $wool-text;
+}
+
+.panel__symbol--income {
+  color: $wool-income;
+}
+
+.panel__num {
+  font-size: 68rpx;
+  font-weight: 700;
+  line-height: 1.1;
+  color: $wool-text;
+}
+
+.panel__num--income {
+  color: $wool-income;
+}
+
+.panel__num--loot {
+  color: $wool-primary;
+}
+
+.panel__unit {
+  margin-left: 10rpx;
+  font-size: 30rpx;
+  font-weight: 600;
+  color: $wool-primary;
+}
+
+.panel__sub {
+  display: flex;
+  margin-top: auto;
+  padding-top: 24rpx;
+  border-top: 1rpx solid $wool-border;
+}
+
+.panel__sub-item {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.panel__sub-label {
+  font-size: 24rpx;
+  color: $wool-text-secondary;
+}
+
+.panel__sub-num {
+  margin-top: 10rpx;
+  font-size: 34rpx;
+  font-weight: 600;
+  color: $wool-text;
+}
+
+/* 快捷入口 */
+.quick-grid {
+  display: flex;
+  flex-shrink: 0;
+  margin-top: $wool-gap;
+  padding: 32rpx 16rpx;
+  background-color: $wool-card-bg;
+  border-radius: $wool-radius;
+  box-shadow: 0 4rpx 16rpx rgba(31, 35, 41, 0.04);
+}
+
+.quick-item {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.quick-item__icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 96rpx;
+  height: 96rpx;
+  border-radius: 28rpx;
+}
+
+.quick-item__label {
+  margin-top: 14rpx;
+  font-size: 24rpx;
+  color: $wool-text;
 }
 
 /* 悬浮按钮组：记战利品 / 记账 */

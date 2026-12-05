@@ -12,7 +12,13 @@
 
       <!-- 累计收益 -->
       <view class="panel wool-card">
-        <text class="panel__label">累计收益</text>
+        <view class="panel__head">
+          <text class="panel__label">累计收益</text>
+          <view class="panel__btn panel__btn--income" @click="openSheet">
+            <uni-icons type="plus" size="14" color="#23b585" />
+            <text class="panel__btn-text">记一笔收益</text>
+          </view>
+        </view>
         <view class="panel__main">
           <text class="panel__symbol panel__symbol--income">¥</text>
           <text class="panel__num panel__num--income">{{ fmt(totalIncome) }}</text>
@@ -31,7 +37,13 @@
 
       <!-- 累计战利品 -->
       <view class="panel wool-card">
-        <text class="panel__label">累计战利品</text>
+        <view class="panel__head">
+          <text class="panel__label">累计战利品</text>
+          <view class="panel__btn" @click="openLootSheet">
+            <uni-icons type="plus" size="14" color="#ff8a3d" />
+            <text class="panel__btn-text">记一笔战利品</text>
+          </view>
+        </view>
         <view class="panel__main">
           <text class="panel__num panel__num--loot">{{ totalCount }}</text>
           <text class="panel__unit">件</text>
@@ -48,19 +60,49 @@
         </view>
       </view>
 
-      <!-- 快捷入口：四个小图标（跳转暂未接入） -->
-      <view class="quick-grid">
-        <view v-for="q in quickEntries" :key="q.key" class="quick-item">
-          <view class="quick-item__icon" :style="{ backgroundColor: q.bg }">
-            <uni-icons :type="q.icon" size="24" :color="q.color" />
+      <!-- 我的待办：tab 标题居左，右侧新增按钮 -->
+      <view class="todo wool-card">
+        <view class="todo__head">
+          <text class="todo__title">我的待办</text>
+          <view class="todo__add" @click="openTodoSheet">
+            <uni-icons type="plus" size="16" color="#ffffff" />
+            <text class="todo__add-text">新增待办</text>
           </view>
-          <text class="quick-item__label">{{ q.label }}</text>
+        </view>
+
+        <view v-if="todos.length" class="todo__list">
+          <view v-for="t in todos" :key="t.id" class="todo-item" :class="{ 'is-done': t.done }">
+            <!-- 左滑露出的删除按钮（在内容层下方） -->
+            <view class="todo-item__del" @click="onDeleteTodo(t)">删除</view>
+
+            <!-- 内容层：左滑平移 -->
+            <view
+              class="todo-item__wrap"
+              :class="{ 'is-anim': !swiping }"
+              :style="{ transform: `translateX(${swipeOffset[t.id] || 0}px)` }"
+              @touchstart="onTodoTouchStart(t.id, $event)"
+              @touchmove="onTodoTouchMove(t.id, $event)"
+              @touchend="onTodoTouchEnd(t.id)"
+              @touchcancel="onTodoTouchEnd(t.id)"
+            >
+              <view class="todo-item__main">
+                <view class="todo-item__text wool-flex-1">
+                  <text class="todo-item__content wool-ellipsis">{{ t.content }}</text>
+                  <text class="todo-item__expected">预计收益 / 战利品：{{ t.expected }}</text>
+                </view>
+                <view v-if="!t.done" class="todo-item__check" @click="onConfirmDone(t)"></view>
+              </view>
+            </view>
+          </view>
+        </view>
+        <view v-else class="todo__empty">
+          <text class="wool-muted">还没有待办，点击右上角新增</text>
         </view>
       </view>
     </view>
 
-    <!-- 悬浮按钮组：记战利品 / 记账，固定在屏幕右下角 -->
-    <view class="fab-group">
+    <!-- 悬浮按钮组：记战利品 / 记账（暂时隐藏，保留结构以便后续恢复） -->
+    <view class="fab-group fab-group--hidden">
       <view class="fab fab--loot" @click="openLootSheet">
         <uni-icons type="gift" size="26" color="#ffffff" />
       </view>
@@ -250,6 +292,45 @@
         </view>
       </view>
     </view>
+
+    <!-- 新增待办弹窗（底部弹出） -->
+    <view class="mask" :class="{ 'is-show': todoVisible }" @click="closeTodoSheet" @touchmove.stop.prevent></view>
+    <view class="sheet" :class="{ 'is-show': todoVisible }">
+      <view class="sheet__head">
+        <text class="sheet__title">新增待办</text>
+        <view class="sheet__close" @click="closeTodoSheet">
+          <uni-icons type="closeempty" size="20" color="#9aa0a6" />
+        </view>
+      </view>
+
+      <view class="todo-field">
+        <text class="todo-label">待办内容<text class="todo-label__req">*</text></text>
+        <input
+          class="todo-input"
+          :value="todoContent"
+          placeholder="如：完成今日签到"
+          placeholder-class="todo-ph"
+          @input="onTodoContentInput"
+        />
+      </view>
+
+      <view class="todo-field">
+        <text class="todo-label">预计收益 / 战利品<text class="todo-label__req">*</text></text>
+        <input
+          class="todo-input"
+          :value="todoExpect"
+          placeholder="如：预计收益 50 元 / 抽纸 3 包"
+          placeholder-class="todo-ph"
+          @input="onTodoExpectInput"
+        />
+      </view>
+
+      <view class="sheet__footer">
+        <view class="wool-btn" :class="{ 'is-disabled': !canSaveTodo || todoSaving }" @click="saveTodo">
+          {{ todoSaving ? '保存中…' : '保存' }}
+        </view>
+      </view>
+    </view>
   </view>
 </template>
 
@@ -294,13 +375,25 @@ const QUOTES = [
   '好好记账，好好生活。'
 ]
 
-// 快捷入口（跳转暂未接入）
-const quickEntries = [
-  { key: 'ledger', label: '账本', icon: 'wallet', bg: '#fff1e6', color: '#ff8a3d' },
-  { key: 'loot', label: '战利品', icon: 'gift', bg: '#e8f7f1', color: '#23b585' },
-  { key: 'source', label: '收益来源', icon: 'compose', bg: '#eef2fb', color: '#5b8def' },
-  { key: 'feedback', label: '意见反馈', icon: 'chat', bg: '#f4eefb', color: '#9a6ee0' }
-]
+// 我的待办
+const todos = ref([])
+const todoVisible = ref(false)
+const todoContent = ref('')
+const todoExpect = ref('')
+const todoSaving = ref(false)
+
+// 左滑删除：id -> 平移像素（<=0 表示向左露出删除按钮）
+const swipeOffset = ref({})
+const swiping = ref(false)
+const SYS_WIDTH = uni.getSystemInfoSync().windowWidth || 375
+const DELETE_WIDTH = (140 * SYS_WIDTH) / 750
+let touchId = ''
+let touchStartX = 0
+let touchStartY = 0
+let touchStartOffset = 0
+let moved = false
+
+const canSaveTodo = computed(() => !!todoContent.value.trim() && !!todoExpect.value.trim())
 
 const dailyQuote = computed(() => {
   const days = Math.floor(Date.now() / 86400000)
@@ -489,6 +582,7 @@ async function saveRecord() {
     })
     uni.showToast({ title: '记账成功', icon: 'success' })
     closeSheet()
+    loadIncomeStats()
   } catch (e) {
     console.warn('[index] 记账失败', e)
     uni.showToast({ title: '记账失败，请重试', icon: 'none' })
@@ -591,6 +685,7 @@ async function saveLoot() {
     })
     uni.showToast({ title: '已保存战利品', icon: 'success' })
     closeLootSheet()
+    loadLootStats()
   } catch (e) {
     uni.hideLoading()
     console.warn('[index] 战利品保存失败', e)
@@ -607,8 +702,8 @@ function fmt(n) {
   return int.replace(/\B(?=(\d{3})+(?!\d))/g, ',') + '.' + dec
 }
 
-// 读取首页累计统计（收益 / 战利品）
-async function loadOverview() {
+// 读取收益统计（累计 / 本月 / 今日）
+async function loadIncomeStats() {
   const d = new Date()
   const monthStartMs = new Date(d.getFullYear(), d.getMonth(), 1).getTime()
   const monthEndMs = new Date(d.getFullYear(), d.getMonth() + 1, 1).getTime()
@@ -623,6 +718,13 @@ async function loadOverview() {
   } catch (e) {
     console.warn('[index] 读取收益统计失败', e)
   }
+}
+
+// 读取战利品统计（累计件数 / 累计约省 / 本月收获）
+async function loadLootStats() {
+  const d = new Date()
+  const monthStartMs = new Date(d.getFullYear(), d.getMonth(), 1).getTime()
+  const monthEndMs = new Date(d.getFullYear(), d.getMonth() + 1, 1).getTime()
 
   try {
     const res = await callFunction('loot', { action: 'stats', startMs: monthStartMs, endMs: monthEndMs })
@@ -634,9 +736,177 @@ async function loadOverview() {
   }
 }
 
+// 读取首页累计统计（收益 / 战利品）
+function loadOverview() {
+  loadIncomeStats()
+  loadLootStats()
+}
+
+// 读取当前用户的待办列表
+async function loadTodos() {
+  try {
+    const res = await callFunction('todo', { action: 'list' })
+    const list = (res && res.records) || []
+    todos.value = list
+      .map((r) => ({
+        id: r._id,
+        content: r.content || '',
+        expected: r.expected || '',
+        done: !!r.done
+      }))
+      // 未完成的排在最上方，已完成的依次排在最后（同组内保持原顺序）
+      .sort((a, b) => (a.done ? 1 : 0) - (b.done ? 1 : 0))
+    swipeOffset.value = {}
+  } catch (e) {
+    console.warn('[index] 读取待办失败', e)
+  }
+}
+
+function openTodoSheet() {
+  todoContent.value = ''
+  todoExpect.value = ''
+  todoSaving.value = false
+  sheetVisible.value = false
+  pickerVisible.value = false
+  lootVisible.value = false
+  todoVisible.value = true
+}
+
+function closeTodoSheet() {
+  todoVisible.value = false
+  uni.hideKeyboard && uni.hideKeyboard()
+}
+
+function onTodoContentInput(e) {
+  todoContent.value = String((e && e.detail && e.detail.value) || '')
+}
+
+function onTodoExpectInput(e) {
+  todoExpect.value = String((e && e.detail && e.detail.value) || '')
+}
+
+// 保存待办到数据库（绑定当前用户 openid）
+async function saveTodo() {
+  if (todoSaving.value) return
+  const content = todoContent.value.trim()
+  if (!content) {
+    uni.showToast({ title: '请填写待办内容', icon: 'none' })
+    return
+  }
+  const expected = todoExpect.value.trim()
+  if (!expected) {
+    uni.showToast({ title: '请填写预计收益或战利品', icon: 'none' })
+    return
+  }
+
+  todoSaving.value = true
+  try {
+    await callFunction('todo', { action: 'add', content, expected })
+    uni.showToast({ title: '已新增待办', icon: 'success' })
+    closeTodoSheet()
+    await loadTodos()
+  } catch (e) {
+    console.warn('[index] 待办保存失败', e)
+    uni.showToast({ title: '保存失败，请重试', icon: 'none' })
+  } finally {
+    todoSaving.value = false
+  }
+}
+
+// 关闭其它已打开的左滑项（保留当前正在滑动的这条）
+function closeOtherSwipe(keepId) {
+  const next = {}
+  for (const k of Object.keys(swipeOffset.value)) next[k] = 0
+  if (keepId) next[keepId] = swipeOffset.value[keepId] || 0
+  swipeOffset.value = next
+}
+
+function onTodoTouchStart(id, e) {
+  closeOtherSwipe(id)
+  touchId = id
+  touchStartOffset = swipeOffset.value[id] || 0
+  const t = (e.touches && e.touches[0]) || e
+  touchStartX = t.clientX
+  touchStartY = t.clientY
+  moved = false
+  swiping.value = true
+}
+
+function onTodoTouchMove(id, e) {
+  if (touchId !== id) return
+  const t = (e.touches && e.touches[0]) || e
+  const dx = t.clientX - touchStartX
+  const dy = t.clientY - touchStartY
+  if (!moved) {
+    // 尚未判定方向：位移太小忽略；纵向位移更大时交还给页面滚动
+    if (Math.abs(dx) < 6 && Math.abs(dy) < 6) return
+    if (Math.abs(dy) > Math.abs(dx)) {
+      touchId = ''
+      swiping.value = false
+      return
+    }
+    moved = true
+  }
+  let next = touchStartOffset + dx
+  if (next > 0) next = 0
+  if (next < -DELETE_WIDTH) next = -DELETE_WIDTH
+  swipeOffset.value = { ...swipeOffset.value, [id]: next }
+}
+
+function onTodoTouchEnd(id) {
+  if (touchId !== id) return
+  const cur = swipeOffset.value[id] || 0
+  const open = cur < -DELETE_WIDTH / 2
+  swipeOffset.value = { ...swipeOffset.value, [id]: open ? -DELETE_WIDTH : 0 }
+  touchId = ''
+  swiping.value = false
+}
+
+// 勾选待办：二次确认后标记为已完成
+function onConfirmDone(t) {
+  if (t.done) return
+  // 已左滑打开时，先收起再操作
+  if ((swipeOffset.value[t.id] || 0) < 0) {
+    swipeOffset.value = { ...swipeOffset.value, [t.id]: 0 }
+    return
+  }
+  uni.showModal({
+    title: '提示',
+    content: '确认完成吗？',
+    cancelText: '取消',
+    confirmText: '确认',
+    success: (r) => {
+      if (r.confirm) completeTodo(t)
+    }
+  })
+}
+
+async function completeTodo(t) {
+  try {
+    await callFunction('todo', { action: 'complete', id: t.id })
+    await loadTodos()
+  } catch (e) {
+    console.warn('[index] 完成待办失败', e)
+    uni.showToast({ title: '操作失败，请重试', icon: 'none' })
+  }
+}
+
+// 左滑删除该条待办
+async function onDeleteTodo(t) {
+  try {
+    await callFunction('todo', { action: 'remove', id: t.id })
+    uni.showToast({ title: '已删除', icon: 'success' })
+    await loadTodos()
+  } catch (e) {
+    console.warn('[index] 删除待办失败', e)
+    uni.showToast({ title: '删除失败，请重试', icon: 'none' })
+  }
+}
+
 onShow(() => {
   loadSources()
   loadOverview()
+  loadTodos()
 })
 </script>
 
@@ -703,9 +973,39 @@ onShow(() => {
   margin-top: $wool-gap;
 }
 
+.panel__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
 .panel__label {
   font-size: 26rpx;
   color: $wool-text-secondary;
+}
+
+/* 面板右上角的小按钮：记一笔 */
+.panel__btn {
+  display: flex;
+  align-items: center;
+  height: 52rpx;
+  padding: 0 20rpx;
+  border-radius: 26rpx;
+  background-color: $wool-primary-light;
+}
+
+.panel__btn-text {
+  margin-left: 4rpx;
+  font-size: 24rpx;
+  color: $wool-primary;
+}
+
+.panel__btn--income {
+  background-color: rgba(35, 181, 133, 0.12);
+
+  .panel__btn-text {
+    color: $wool-income;
+  }
 }
 
 .panel__main {
@@ -772,37 +1072,161 @@ onShow(() => {
   color: $wool-text;
 }
 
-/* 快捷入口 */
-.quick-grid {
-  display: flex;
+/* 我的待办 */
+.todo {
   flex-shrink: 0;
   margin-top: $wool-gap;
-  padding: 32rpx 16rpx;
-  background-color: $wool-card-bg;
-  border-radius: $wool-radius;
-  box-shadow: 0 4rpx 16rpx rgba(31, 35, 41, 0.04);
 }
 
-.quick-item {
-  flex: 1;
+.todo__head {
   display: flex;
-  flex-direction: column;
   align-items: center;
+  justify-content: space-between;
 }
 
-.quick-item__icon {
+.todo__title {
+  font-size: 30rpx;
+  font-weight: 600;
+  color: $wool-text;
+}
+
+.todo__add {
+  display: flex;
+  align-items: center;
+  height: 56rpx;
+  padding: 0 22rpx;
+  border-radius: 28rpx;
+  background: linear-gradient(135deg, #ffa05c 0%, $wool-primary 100%);
+  box-shadow: 0 6rpx 14rpx rgba(255, 138, 61, 0.28);
+}
+
+.todo__add-text {
+  margin-left: 6rpx;
+  font-size: 24rpx;
+  font-weight: 600;
+  color: #ffffff;
+}
+
+.todo__list {
+  margin-top: 8rpx;
+}
+
+.todo-item {
+  position: relative;
+  overflow: hidden;
+}
+
+/* 左滑露出的删除按钮 */
+.todo-item__del {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 96rpx;
-  height: 96rpx;
-  border-radius: 28rpx;
+  width: 140rpx;
+  font-size: 28rpx;
+  font-weight: 600;
+  color: #ffffff;
+  background-color: $wool-expense;
 }
 
-.quick-item__label {
-  margin-top: 14rpx;
-  font-size: 24rpx;
+/* 内容层（可左滑平移） */
+.todo-item__wrap {
+  position: relative;
+  z-index: 1;
+  background-color: $wool-card-bg;
+
+  &.is-anim {
+    transition: transform 0.2s ease;
+  }
+}
+
+.todo-item__main {
+  display: flex;
+  align-items: center;
+  padding: 22rpx 0;
+  border-bottom: 1rpx solid $wool-border;
+}
+
+.todo-item:last-child .todo-item__main {
+  border-bottom: none;
+}
+
+/* 勾选框（位于 item 最右侧） */
+.todo-item__check {
+  flex-shrink: 0;
+  width: 40rpx;
+  height: 40rpx;
+  margin-left: 20rpx;
+  box-sizing: border-box;
+  border: 3rpx solid $wool-border;
+  border-radius: 50%;
+  background-color: $wool-card-bg;
+}
+
+.todo-item__text {
+  display: flex;
+  flex-direction: column;
+}
+
+.todo-item__content {
+  font-size: 28rpx;
+  font-weight: 500;
   color: $wool-text;
+}
+
+.todo-item__expected {
+  margin-top: 8rpx;
+  font-size: 24rpx;
+  color: $wool-text-secondary;
+}
+
+/* 已完成：置灰 */
+.todo-item.is-done .todo-item__content {
+  color: $wool-text-placeholder;
+  text-decoration: line-through;
+}
+
+.todo-item.is-done .todo-item__expected {
+  color: $wool-text-placeholder;
+}
+
+.todo__empty {
+  padding: 48rpx 0;
+  text-align: center;
+}
+
+/* 新增待办表单 */
+.todo-field {
+  margin-top: 36rpx;
+}
+
+.todo-label {
+  font-size: 26rpx;
+  color: $wool-text;
+}
+
+.todo-label__req {
+  margin-left: 6rpx;
+  color: $wool-expense;
+}
+
+.todo-input {
+  width: 100%;
+  height: 88rpx;
+  margin-top: 16rpx;
+  padding: 0 24rpx;
+  box-sizing: border-box;
+  font-size: 30rpx;
+  color: $wool-text;
+  background-color: $wool-bg;
+  border-radius: 16rpx;
+}
+
+.todo-ph {
+  color: $wool-text-placeholder;
 }
 
 /* 悬浮按钮组：记战利品 / 记账 */
@@ -814,6 +1238,11 @@ onShow(() => {
   display: flex;
   flex-direction: column;
   align-items: center;
+}
+
+/* 暂时隐藏悬浮按钮组：需恢复显示时删掉该类名即可 */
+.fab-group--hidden {
+  display: none;
 }
 
 .fab {

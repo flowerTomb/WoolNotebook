@@ -485,8 +485,9 @@ function confirm() {
   refresh()
 }
 
-// 不做存储：每次进入页面都默认显示当前自然月
+// 不做存储：每次进入页面都默认显示当前自然月，并回到「列表」tab
 onShow(() => {
+  tab.value = 'list'
   pickedType.value = 'month'
   pickedYear.value = curYear
   pickedMonth.value = curMonth
